@@ -108,7 +108,7 @@ mod_tools_nutrition_kii_server <- function(id){
       inds <- all_indicators()
       sel  <- selected()
 
-      inds[inds$indicator_name %in% sel, ]
+      inds[inds$indicator_code %in% sel, ]
     })
 
 
@@ -120,7 +120,7 @@ mod_tools_nutrition_kii_server <- function(id){
 
       sortable::rank_list(
         text = "Available Indicators",
-        labels = setdiff(labels$indicator_name, selected()),
+        labels = unique(labels$indicator_name[!labels$indicator_code %in% selected()]),
         input_id = ns("available"),
         options = sortable::sortable_options(group = ns("indicators"))
       )
@@ -128,9 +128,11 @@ mod_tools_nutrition_kii_server <- function(id){
 
     # ---- UI for selected list
     output$selected_ui <- shiny::renderUI({
+      inds <- all_indicators()
+
       sortable::rank_list(
         text = "Selected Indicators (drag to reorder)",
-        labels = selected(),
+        labels = inds$indicator_name[match(selected(), inds$indicator_code)],
         input_id = ns("selected"),
         options = sortable::sortable_options(group = ns("indicators"))
       )
@@ -241,7 +243,7 @@ mod_tools_nutrition_kii_server <- function(id){
       codes <- as.character(tool$selected_indicator_codes %||% character(0))
       if (length(codes) > 0) {
         bank <- isolate(all_indicators())
-        selected(as.character(bank$indicator_name[bank$indicator_code %in% codes]))
+        selected(codes)
       }
     }, ignoreInit = TRUE)
 
@@ -280,7 +282,9 @@ mod_tools_nutrition_kii_server <- function(id){
     observeEvent(input$selected, {
       phrutils::phr_try({
 
-        selected(as.character(input$selected))
+        inds <- all_indicators()
+        codes <- as.character(inds$indicator_code[match(as.character(input$selected), inds$indicator_name)])
+        selected(codes[!is.na(codes)])
 
         indicators_selected <- selected_indicators()
 

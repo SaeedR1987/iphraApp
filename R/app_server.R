@@ -566,10 +566,27 @@ app_server <- function(input, output, session) {
 
   # TOOLs TAB ####
 
+  # Only rebuild the tabset when the set of tools (or language) changes, not
+  # on every protocol touch (e.g. each drag-and-drop), which would reset the UI.
+  tool_flags_rv <- reactiveVal(NULL)
+  observe({
+    protocol <- protocol_r()
+    flags <- vapply(
+      c(".tool_household_iphra", ".tool_community_kii", ".tool_community_observation",
+        ".tool_fsl_provider_kii", ".tool_market_kii", ".tool_crops_livestock_observation",
+        ".tool_health_facility_kii", ".tool_health_facility_observation",
+        ".tool_nutrition_facility_kii", ".tool_wash_provider_kii",
+        ".tool_water_point_observation", ".tool_latrine_observation"),
+      function(f) isTRUE(protocol[[f]]), logical(1)
+    )
+    if (!identical(isolate(tool_flags_rv()), flags)) tool_flags_rv(flags)
+  })
+
   output$tool_tabs <- renderUI({
 
     lang_r()  # re-render tab titles when the language changes
-    protocol <- protocol_r()
+    tool_flags_rv()
+    protocol <- isolate(protocol_r())
 
     tabs <- list()
 
@@ -732,7 +749,7 @@ app_server <- function(input, output, session) {
     do.call(
       tabsetPanel,
       c(
-        list(id = "tool_tabs", selected = selected_tool_tab()),
+        list(id = "tool_tabs", selected = isolate(selected_tool_tab())),
         tabs
       )
     )

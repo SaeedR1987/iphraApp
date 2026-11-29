@@ -170,7 +170,7 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
           paste0(n, " (", class(ds[[n]])[1], ")")
         }, character(1)))
       }
-      phr_toolbar(
+      phr_actions_panel(
         shiny::actionButton(
           ns("open_import"), tx("Import Dataset(s)"),
           icon = shiny::icon("upload"), class = "btn-primary",

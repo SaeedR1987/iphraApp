@@ -95,13 +95,50 @@ iphra_log_status <- function(obj, kind = c("cleaning", "deletion")) {
   if (is.data.frame(df) && nrow(df) > 0L) "yellow" else "red"
 }
 
+#' Session-wide "Planning and Sampling" completion flags (reactiveVals), one for
+#' the Sample Size sub-step and one for the Sampling sub-step.
+#' @noRd
+iphra_planning_complete_rv <- function(session, which = c("size", "sampling")) {
+  which <- match.arg(which)
+  nm <- paste0("planning_", which, "_complete")
+  ud <- session$userData
+  if (!is.function(ud[[nm]])) ud[[nm]] <- shiny::reactiveVal(FALSE)
+  ud[[nm]]
+}
+
+#' Content state of the Planning and Sampling step from a protocol object.
+#' @return list(size_rows, frame_loaded, drawn) of logicals
+#' @noRd
+iphra_planning_state <- function(proto) {
+  has_rows <- function(field, member) {
+    x <- tryCatch(proto$get(field = field, member = member), error = function(e) NULL)
+    is.data.frame(x) && nrow(x) > 0L
+  }
+  list(
+    size_rows = has_rows("sample_object", "sample_table"),
+    frame_loaded = has_rows("sampling_frame", "..log_df"),
+    drawn = has_rows("sampling_frame", "drawn_sample_full")
+  )
+}
+
+#' Sub-step statuses ("red"/"yellow"/"green") for Sample Size and Sampling.
+#' @noRd
+iphra_planning_substatus <- function(state, size_complete = FALSE, sampling_complete = FALSE) {
+  size <- if (!isTRUE(state$size_rows)) "red" else if (isTRUE(size_complete)) "green" else "yellow"
+  sampling <- if (!isTRUE(state$drawn)) "red" else if (isTRUE(sampling_complete)) "green" else "yellow"
+  overall <- if (size == "green" && sampling == "green") "green"
+  else if (size == "red" && sampling == "red") "red" else "yellow"
+  list(size = size, sampling = sampling, overall = overall)
+}
+
 #' Overall status per workflow step (named character vector). Steps without
 #' criteria yet are "grey".
 #' @noRd
-iphra_step_status <- function(datasets, steps, goals = NULL, tools = NULL) {
+iphra_step_status <- function(datasets, steps, goals = NULL, tools = NULL, planning = NULL) {
   out <- stats::setNames(rep("grey", length(steps)), names(steps))
+  if (!is.null(planning)) out["planning"] <- planning$overall
   if (!is.null(tools)) {
-    out["tools"] <- if (tools$n == 0L) "red" else if (tools$done >= tools$n) "green" else "yellow"
+    out["tools"] <- tools$overall
   }
   if (!is.null(goals)) {
     out["goals"] <- if (!isTRUE(goals$any)) "red" else if (isTRUE(goals$complete)) "green" else "yellow"
@@ -137,6 +174,37 @@ iphra_tools_complete_rv <- function(session) {
   ud$tools_complete
 }
 
+#' Session-wide set of tool roles whose last validation passed.
+#' @noRd
+iphra_tools_validated_rv <- function(session) {
+  ud <- session$userData
+  if (!is.function(ud$tools_validated)) ud$tools_validated <- shiny::reactiveVal(character(0))
+  ud$tools_validated
+}
+
+#' Per-tool status: validated (red/green) and indicators (red/yellow/green),
+#' plus the overall colour used by the sidebar.
+#' @noRd
+iphra_tools_state <- function(proto, complete, validated) {
+  roles <- tryCatch(as.character(proto$get_tool_names()), error = function(e) character(0))
+  per <- lapply(roles, function(r) {
+    tool <- tryCatch(proto$get(field = "tools", role = r), error = function(e) NULL) %||%
+      tryCatch(proto$tools[[r]], error = function(e) NULL)
+    codes <- if (is.null(tool)) character(0) else
+      as.character(tryCatch(tool$get(field = "selected_indicator_codes"), error = function(e) NULL) %||% character(0))
+    codes <- codes[!is.na(codes) & nzchar(codes)]
+    list(
+      role = r,
+      validate = if (r %in% validated) "green" else "red",
+      indicators = if (!length(codes)) "red" else if (r %in% complete) "green" else "yellow"
+    )
+  })
+  all_st <- unlist(lapply(per, function(p) c(p$validate, p$indicators)))
+  overall <- if (!length(all_st) || all(all_st == "red")) "red"
+  else if (all(all_st == "green")) "green" else "yellow"
+  list(n = length(roles), per = per, overall = overall)
+}
+
 #' Completion state of the Goals and Objectives step from a protocol object.
 #' @return list(info, primary, secondary, sources, any)
 #' @noRd
@@ -158,7 +226,7 @@ iphra_goals_state <- function(proto) {
   src <- fw("secondary_data_sources")
   sources <- is.data.frame(src) && nrow(src) > 0 &&
     any(!is.na(src$source) & nzchar(trimws(as.character(src$source))))
-  list(info = info, primary = primary, secondary = secondary, sources = sources,
+  list(info = info, info_any = info_any, primary = primary, secondary = secondary, sources = sources,
        any = info_any || primary || secondary || sources)
 }
 
@@ -179,31 +247,81 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
   })
 
   tools_complete <- iphra_tools_complete_rv(session)
+  tools_validated <- iphra_tools_validated_rv(session)
   tools_state <- shiny::reactive({
     p <- proto_r()
     if (is.null(p)) return(NULL)
-    roles <- tryCatch(as.character(p$get_tool_names()), error = function(e) character(0))
-    list(n = length(roles), done = length(intersect(roles, tools_complete())))
+    iphra_tools_state(p, tools_complete(), tools_validated())
+  })
+
+  output$phr_tools_status <- shiny::renderUI({
+    if ((input$workflow_nav %||% "goals") != "tools") return(NULL)
+    ts <- tools_state()
+    if (is.null(ts) || !length(ts$per)) return(NULL)
+    col <- c(red = "#c62828", yellow = "#f9a825", green = "#2e7d32")
+    ttl_val <- c(red = tx("Not validated"), green = tx("Validated"))
+    ttl_ind <- c(red = tx("No indicators selected"), yellow = tx("Indicators selected, not marked complete"),
+                 green = tx("Marked complete"))
+    labels <- stats::setNames(
+      vapply(iphra_tool_definitions(), function(t) t$label, character(1)),
+      vapply(iphra_tool_definitions(), function(t) t$name, character(1))
+    )
+    dot <- function(s, ttl) {
+      shiny::span(title = ttl, style = paste0("display:inline-block; width:8px; height:8px; border-radius:50%; background:", col[[s]], ";"))
+    }
+    cell <- "text-align:center; padding:1px 5px; vertical-align:middle;"
+    shiny::tags$table(
+      style = "margin-top:4px; font-size:8.5px; border-collapse:collapse;",
+      shiny::tags$thead(shiny::tags$tr(
+        shiny::tags$th(style = cell),
+        lapply(ts$per, function(p) {
+          nm <- labels[[p$role]] %||% p$role
+          shiny::tags$th(style = paste0(cell, "font-weight:600; white-space:nowrap;"), title = nm, nm)
+        })
+      )),
+      shiny::tags$tbody(
+        shiny::tags$tr(
+          shiny::tags$td(style = paste0(cell, "text-align:right;"), tx("Validated")),
+          lapply(ts$per, function(p) shiny::tags$td(style = cell, dot(p$validate, ttl_val[[p$validate]])))
+        ),
+        shiny::tags$tr(
+          shiny::tags$td(style = paste0(cell, "text-align:right;"), tx("Indicators Selected")),
+          lapply(ts$per, function(p) shiny::tags$td(style = cell, dot(p$indicators, ttl_ind[[p$indicators]])))
+        )
+      )
+    )
+  })
+
+  planning_size_complete <- iphra_planning_complete_rv(session, "size")
+  planning_sampling_complete <- iphra_planning_complete_rv(session, "sampling")
+  planning_status <- shiny::reactive({
+    p <- proto_r()
+    if (is.null(p)) return(NULL)
+    iphra_planning_substatus(iphra_planning_state(p), planning_size_complete(), planning_sampling_complete())
   })
 
   shiny::observe({
     gs <- goals_state()
     goals <- if (is.null(gs)) NULL else list(any = gs$any, complete = goals_complete())
-    st <- tryCatch(iphra_step_status(datasets(), steps, goals, tools_state()), error = function(e) NULL)
+    st <- tryCatch(iphra_step_status(datasets(), steps, goals, tools_state(), planning_status()), error = function(e) NULL)
     if (!is.null(st)) session$sendCustomMessage("phr_step_status", as.list(st))
   })
 
-  output$phr_goals_status <- shiny::renderUI({
-    if ((input$workflow_nav %||% "goals") != "goals") return(NULL)
-    gs <- goals_state()
-    if (is.null(gs)) return(NULL)
-    col <- c(red = "#c62828", green = "#2e7d32")
+  output$phr_planning_status <- shiny::renderUI({
+    if ((input$workflow_nav %||% "goals") != "planning") return(NULL)
+    ps <- planning_status()
+    if (is.null(ps)) return(NULL)
+    col <- c(red = "#c62828", yellow = "#f9a825", green = "#2e7d32")
+    ttl <- list(
+      size = c(red = tx("No samples in the Sample Table"), yellow = tx("Samples added, not marked complete"),
+               green = tx("Marked complete")),
+      sampling = c(red = tx("No sample drawn"), yellow = tx("Sample drawn, not marked complete"),
+                   green = tx("Marked complete"))
+    )
     cell <- "text-align:center; padding:1px 6px; vertical-align:middle;"
     items <- list(
-      list(tx("Assessment Info Complete"), gs$info),
-      list(tx("Primary Objectives Selected"), gs$primary),
-      list(tx("Secondary Objectives Selected"), gs$secondary),
-      list(tx("Secondary Sources Included"), gs$sources)
+      list(tx("Sample Size"), "size", ps$size),
+      list(tx("Sampling"), "sampling", ps$sampling)
     )
     shiny::tags$table(
       style = "margin-top:4px; font-size:8.5px; border-collapse:collapse;",
@@ -212,9 +330,43 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
       }))),
       shiny::tags$tbody(shiny::tags$tr(lapply(items, function(i) {
         shiny::tags$td(style = cell, shiny::span(
-          title = if (i[[2]]) tx("Yes") else tx("No"),
+          title = ttl[[i[[2]]]][[i[[3]]]],
           style = paste0("display:inline-block; width:8px; height:8px; border-radius:50%; background:",
-                         if (i[[2]]) col[["green"]] else col[["red"]], ";")
+                         col[[i[[3]]]], ";")
+        ))
+      })))
+    )
+  })
+
+  output$phr_goals_status <- shiny::renderUI({
+    if ((input$workflow_nav %||% "goals") != "goals") return(NULL)
+    gs <- goals_state()
+    if (is.null(gs)) return(NULL)
+    col <- c(red = "#c62828", yellow = "#f9a825", green = "#2e7d32")
+    ttl <- c(red = tx("No content"), yellow = tx("Content added, not marked complete"),
+             green = tx("Marked complete"))
+    done <- isTRUE(goals_complete())
+    cell <- "text-align:center; padding:1px 6px; vertical-align:middle;"
+    # red = no content; yellow = some content; green = content and marked complete
+    status_of <- function(any_content) {
+      if (!any_content) "red" else if (done) "green" else "yellow"
+    }
+    items <- list(
+      list(tx("Assessment Info Complete"), status_of(gs$info_any)),
+      list(tx("Primary Objectives Selected"), status_of(gs$primary)),
+      list(tx("Secondary Objectives Selected"), status_of(gs$secondary)),
+      list(tx("Secondary Sources Included"), status_of(gs$sources))
+    )
+    shiny::tags$table(
+      style = "margin-top:4px; font-size:8.5px; border-collapse:collapse;",
+      shiny::tags$thead(shiny::tags$tr(lapply(items, function(i) {
+        shiny::tags$th(style = paste0(cell, "font-weight:600; white-space:nowrap;"), i[[1]])
+      }))),
+      shiny::tags$tbody(shiny::tags$tr(lapply(items, function(i) {
+        shiny::tags$td(style = cell, shiny::span(
+          title = ttl[[i[[2]]]],
+          style = paste0("display:inline-block; width:8px; height:8px; border-radius:50%; background:",
+                         col[[i[[2]]]], ";")
         ))
       })))
     )
@@ -376,6 +528,8 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
           shiny::div(class = "phr-guidance__hint", tx(s$hint)),
           if (key == "cleaning") shiny::uiOutput("phr_log_status"),
           if (key == "goals") shiny::uiOutput("phr_goals_status"),
+          if (key == "tools") shiny::uiOutput("phr_tools_status"),
+          if (key == "planning") shiny::uiOutput("phr_planning_status"),
           if (key == "standardization") shiny::uiOutput("phr_std_status")
         )
       ),

@@ -51,7 +51,7 @@ mod_goals_ui <- function(id) {
 
       # Left side (controls in tabset)
       shiny::div(
-        style = "flex:0 0 40%; min-width:0;",
+        style = "flex:0 0 40%; min-width:0; max-height:800px; overflow-y:auto; overflow-x:hidden;",
         shiny::tabsetPanel(
           id = ns("tabs"),
 
@@ -560,24 +560,24 @@ mod_goals_ui <- function(id) {
             title = phrutils::phr_txt("Primary"),
             shiny::fluidRow(
               shiny::column(
-                width = 2,
+                width = 3,
                 shinydashboard::box(
                   title = phrutils::phr_txt("Objectives Presets"),
                   width = 12,
-                  shiny::actionButton(ns("preset_core"), phrutils::phr_txt("Core"), class = "iphra-preset-btn"),
+                  shiny::actionButton(ns("preset_core"), phrutils::phr_txt("Core"), class = "iphra-preset-btn iphra-goals-preset-btn"),
                   shiny::actionButton(
                     ns("clear_objectives"),
                     phrutils::phr_txt("Clear Objectives"),
-                    class = "iphra-preset-btn",
+                    class = "iphra-preset-btn iphra-goals-preset-btn",
                     style = "background-color:#f88; color:white;"
                   )
                 )
               ),
               shiny::column(
-                width = 10,
+                width = 9,
                 shiny::uiOutput(ns("dynamic_select_ui")),
                 shiny::br(),
-                shiny::fluidRow(
+                shiny::fluidRow( class = "iphra-goals-lists",
                   shiny::column(width = 6, shiny::uiOutput(ns("available_ui"))),
                   shiny::column(width = 6, shiny::uiOutput(ns("selected_ui")))
                 )
@@ -1020,7 +1020,24 @@ mod_goals_server <- function(id){
         shiny::tagAppendAttributes(x, class = paste("phr-act", paste0("phr-act--", color)))
       }
       done <- isTRUE(goals_complete())
-      phr_toolbar(
+      shiny::tags$details(
+        open = NA,
+        class = "phr-toolbar",
+        role = "toolbar",
+        style = "display:block; width:100%; box-sizing:border-box; background:#fff;
+                 padding:8px 16px;",
+        shiny::tags$style(shiny::HTML(
+          "details.phr-toolbar > summary{list-style:none;}
+           details.phr-toolbar > summary::-webkit-details-marker{display:none;}
+           details.phr-toolbar:not([open]) > summary .glyphicon{transform:rotate(-90deg);}"
+        )),
+        shiny::tags$summary(
+          style = "cursor:pointer; font-weight:600; outline:none;",
+          shiny::span(class = "glyphicon glyphicon-chevron-down",
+                      style = "margin-right:6px; padding:0 4px; color:#555; font-size:12px;"),
+          phrutils::phr_txt("Actions")
+        ),
+        shiny::div(style = "margin-top:8px;"),
         shiny::tags$style(shiny::HTML(
           ".phr-act{width:100%; height:100%; min-height:34px; font-size:11px; padding:4px 5px;
              line-height:1.2; white-space:normal; color:#333; border:1px solid rgba(0,0,0,.15);}

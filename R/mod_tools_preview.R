@@ -22,7 +22,13 @@ mod_tools_preview_ui <- function(id) {
       id = ns("preview_tabs"),
       shiny::tabPanel("Survey", DT::DTOutput(ns("survey_tbl"))),
       shiny::tabPanel("Choices", DT::DTOutput(ns("choices_tbl"))),
-      shiny::tabPanel("Settings", DT::DTOutput(ns("settings_tbl"))),
+      shiny::tabPanel(
+        "Settings",
+        shiny::br(),
+        rhandsontable::rHandsontableOutput(ns("settings_hot")),
+        shiny::br(),
+        shiny::actionButton(ns("settings_save"), "Save settings", class = "btn-primary btn-sm", icon = shiny::icon("save"))
+      ),
       shiny::tabPanel("Summary", shiny::tableOutput(ns("summary_tbl"))),
       shiny::tabPanel("Issues", DT::DTOutput(ns("issues_tbl")))
     )
@@ -95,7 +101,57 @@ mod_tools_preview_server <- function(id, active_tab = function() NULL) {
 
     output$survey_tbl <- DT::renderDT(render_tbl(sheet("revised_survey"), "No survey available."))
     output$choices_tbl <- DT::renderDT(render_tbl(sheet("revised_choices"), "No choices available."))
-    output$settings_tbl <- DT::renderDT(render_tbl(sheet("revised_settings"), "No settings available."))
+    settings_langs <- function(tool) {
+      sv <- tryCatch(tool$get(field = "revised_survey"), error = function(e) NULL)
+      sub("^label::", "", grep("^label::", names(sv), value = TRUE))
+    }
+
+    output$settings_hot <- rhandsontable::renderRHandsontable({
+      tool <- tool_r()
+      st <- sheet("revised_settings")
+      if (!nrow(st)) {
+        st <- data.frame(form_title = NA_character_, version = NA_character_, default_language = NA_character_, stringsAsFactors = FALSE)
+      }
+      st <- st[1, , drop = FALSE]
+      rownames(st) <- NULL
+      st$version <- suppressWarnings(as.numeric(st$version))
+      h <- rhandsontable::rhandsontable(st, rowHeaders = NULL, stretchH = "all", useTypes = FALSE, height = 120)
+      for (cl in setdiff(names(st), c("form_title", "version", "default_language"))) {
+        h <- rhandsontable::hot_col(h, cl, readOnly = TRUE)
+      }
+      if ("form_title" %in% names(st)) h <- rhandsontable::hot_col(h, "form_title", type = "text")
+      if ("version" %in% names(st)) h <- rhandsontable::hot_col(h, "version", type = "numeric", format = "0.[0000]")
+      if ("default_language" %in% names(st)) {
+        h <- rhandsontable::hot_col(h, "default_language", type = "dropdown", source = settings_langs(tool), strict = TRUE, allowInvalid = FALSE)
+      }
+      h
+    })
+
+    shiny::observeEvent(input$settings_save, {
+      tool <- tool_r()
+      hot <- input$settings_hot
+      shiny::req(tool, hot)
+      phrutils::phr_try({
+        new <- rhandsontable::hot_to_r(hot)
+        st <- tool$get(field = "revised_settings")
+        if (!is.data.frame(st) || !nrow(st)) {
+          st <- data.frame(form_title = NA_character_, version = NA_character_, default_language = NA_character_, stringsAsFactors = FALSE)
+        }
+        old_lang <- as.character(st$default_language[1])
+        st[["form_title"]] <- as.character(new$form_title[1])
+        st[["version"]] <- as.character(new$version[1])
+        tool$revised_settings <- st
+        lang <- as.character(new$default_language[1])
+        if (!is.na(lang) && nzchar(lang) && !identical(lang, old_lang)) {
+          tool$change_default_language(language = lang)
+        }
+        phr_touch_module("protocol", session)
+        shiny::showNotification("Settings updated.")
+      },
+      on_error = "warn",
+      origin = "Tools Preview: Save settings",
+      hint = "Check form_title, version and default_language.")
+    })
 
     output$summary_tbl <- shiny::renderTable({
       empty <- data.frame(Indicator = character(0), Minutes = numeric(0), stringsAsFactors = FALSE)

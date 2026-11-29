@@ -56,10 +56,23 @@ mod_tools_master_ui <- function(id) {
   shiny::fluidRow(
     shiny::column(
       12,
-      shiny::div(
-        class = "phr-toolbar",
-        style = "display:block; background:#fff;",
-        shiny::h4("Tool Actions", style = "margin-top:0;"),
+      shiny::tags$details(
+        open = NA,
+        class = "phr-toolbar phr-actions-panel",
+        role = "toolbar",
+        style = "display:block; width:100%; box-sizing:border-box; background:#fff; padding:8px 16px;",
+        shiny::tags$style(shiny::HTML(
+          "details.phr-actions-panel > summary{list-style:none;}
+           details.phr-actions-panel > summary::-webkit-details-marker{display:none;}
+           details.phr-actions-panel:not([open]) > summary .glyphicon{transform:rotate(-90deg);}"
+        )),
+        shiny::tags$summary(
+          style = "cursor:pointer; font-weight:600; outline:none;",
+          shiny::span(class = "glyphicon glyphicon-chevron-down",
+                      style = "margin-right:6px; padding:0 4px; color:#555; font-size:12px;"),
+          "Actions"
+        ),
+        shiny::div(style = "margin-top:8px;"),
         shiny::fluidRow(
           shiny::column(
             2,
@@ -93,7 +106,7 @@ mod_tools_master_ui <- function(id) {
               btn("filter_all", "Filter All Tools", "filter"),
               btn("save_all", "Save All Tools", "save"),
               btn("export_all", "Export All Tools", "download", "btn-success"),
-              btn("ctx_update", "Contextualize Sectoral Questions", "globe", "btn-info"),
+              btn("ctx_update", "Contextualize Tool", "globe", "btn-info"),
               btn("complete_all", "Mark All Complete", "check-circle")
             )
           )
@@ -185,6 +198,8 @@ mod_tools_master_server <- function(id, active_tab = function() NULL) {
       get_tool = get_tool,
       active_role = active_role,
       label_of = label_of,
+      get_protocol = function() protocol_r(),
+      get_all_roles = function() shiny::isolate(current_roles()),
       touch = function() phr_touch_module("protocol", session)
     )
 
@@ -199,6 +214,8 @@ mod_tools_master_server <- function(id, active_tab = function() NULL) {
       )
       list(role = role, ok = ok, errors = df)
     }
+
+    tools_validated <- iphra_tools_validated_rv(session)
 
     show_validation <- function(results) {
       max_rows <- 50L
@@ -235,6 +252,8 @@ mod_tools_master_server <- function(id, active_tab = function() NULL) {
     run_validation <- function(roles) {
       phrutils::phr_try({
         results <- lapply(roles, validate_role)
+        ok_roles <- roles[vapply(results, function(r) isTRUE(r$ok), logical(1))]
+        tools_validated(union(setdiff(tools_validated(), roles), ok_roles))
         if (all(vapply(results, function(r) isTRUE(r$ok), logical(1)))) {
           notify(if (length(roles) == 1L) paste0(label_of(roles), ": valid.") else "All selected tools are valid.")
         } else {

@@ -9,6 +9,9 @@
 #' @importFrom shiny NS tagList
 mod_planning_sample_size_ui <- function(id) {
   ns <- NS(id)
+  act_btn <- function(x, color) {
+    tagAppendAttributes(x, class = paste("phr-act", paste0("phr-act--", color)))
+  }
   tagList(
 
     shinyjs::useShinyjs(),
@@ -35,83 +38,77 @@ mod_planning_sample_size_ui <- function(id) {
                  br(),
 
                  # Top-level controls
-                 fluidRow(
-                   column(2,
-                          textInput(ns("population_name"), "Population Name:",
-                                    value = "Population A", width = "100%")
+                 phr_actions_panel(
+                   label = "Sampling Inputs",
+                 div(
+                   style = "width:100%; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); grid-template-rows:auto auto; grid-auto-flow:column; column-gap:16px;",
+                   textInput(ns("population_name"), "Population Name:",
+                             value = "Population A", width = "100%"),
+                   div(),
+                   numericInput(ns("total_households"), "Total Households:",
+                                value = 1000, min = 1, width = "100%"),
+                   numericInput(ns("total_population"), "Total Population:",
+                                value = 5000, min = 1, width = "100%"),
+                   selectInput(
+                     ns("sampling_method_site"),
+                     "Site/Cluster Sampling Method:",
+                     choices = c(
+                       "SRS - equal allocation" = "simple_random_even",
+                       "SRS - proportional allocation" = "simple_random_proportional",
+                       "Systematic - equal allocation" = "systematic_even",
+                       "Systematic - proportional allocation" = "systematic_proportional",
+                       "All sites - proportional" = "proportional",
+                       "Cluster (PPS)" = "cluster"
+                     ),
+                     multiple = FALSE,
+                     width = "100%"
                    ),
-                   column(2,
-                          numericInput(ns("total_households"), "Total Households:",
-                                       value = 1000, min = 1, width = "100%"),
-                          numericInput(ns("total_population"), "Total Population:",
-                                       value = 5000, min = 1, width = "100%")
+                   selectInput(
+                     ns("sampling_method_hh"),
+                     "Household Sampling Method:",
+                     choices = c(
+                       "SRS" = "simple_random",
+                       "Systematic" = "systematic",
+                       "RLC" = "rlc"
+                     ),
+                     multiple = FALSE,
+                     width = "100%"
                    ),
-                   column(2,
-                          numericInput(ns("n_sites"), "Number of Sites to Sample (Non-Cluster sampling):",
-                                       value = 6, min = 1, width = "100%")
-
+                   numericInput(ns("n_sites"), "Sites to Sample (Non-Cluster):",
+                                value = 6, min = 1, width = "100%"),
+                   shinyWidgets::pickerInput(
+                     ns("sample_to_add"),
+                     "Select Calculation(s) to Add:",
+                     choices = c(
+                       "Household" = "household",
+                       "Individual" = "individual",
+                       "Rate" = "rate",
+                       "Plan" = "plan"
+                     ),
+                     selected = c("household", "individual", "rate", "plan"),
+                     multiple = TRUE,
+                     width = "100%",
+                     options = shinyWidgets::pickerOptions(
+                       actionsBox = TRUE,
+                       noneSelectedText = "None selected"
+                     )
                    ),
-                   column(2,
-                          br(), br(),
-                          radioButtons(
-                            ns("sampling_method_site"),
-                            "Site/Cluster Sampling Method:",
-                            choices = c(
-                              "Simple Random Sampling (SRS) with equal allocation per site " = "simple_random_even",
-                              "Simple Random Sampling (SRS) with proportional allocation per site" = "simple_random_proportional",
-                              "Systematic Random Sampling with equal allocation per site" = "systematic_even",
-                              "Systematic Random Sampling with proportional allocation per site" = "systematic_proportional",
-                              "All sites with proportional allocation per site" = "proportional",
-                              "Cluster (Probability Proportional to Size (PPS) w/replacement)" = "cluster"
-                            ),
-                            inline = FALSE
-                          ),
-                          radioButtons(
-                            ns("sampling_method_hh"),
-                            "Household Sampling Method:",
-                            choices = c(
-                              "Simple Random Sampling (SRS)" = "simple_random",
-                              "Systematic" = "systematic",
-                              "Random Location Clusters (RLC)" = "rlc"
-                            ),
-                            inline = FALSE
-                          ),
+                   div(
+                     style = "display:flex; align-items:flex-end; padding-bottom:15px;",
+                     tagAppendAttributes(
+                       actionButton(ns("add_sample"), "Add Sample", icon = icon("plus")),
+                       class = "phr-act phr-act--blue", style = "height:34px;"
+                     )
                    ),
-                   column(
-                     4,
-                     div(
-                       fluidRow(
-                         column(
-                           width = 12,
-                           checkboxGroupInput(
-                             ns("sample_to_add"),
-                             "Select Calculation(s) to Add:",
-                             choices = c(
-                               "Household" = "household",
-                               "Individual" = "individual",
-                               "Rate" = "rate",
-                               "Plan" = "plan"
-                             ),
-                             selected = "household",
-                             inline = TRUE
-                           )
-                         )
-                       ),
-                       fluidRow(
-                         column(
-                           6,
-                           actionButton(
-                             ns("add_sample"),
-                             "Add Sample",
-                             class = "btn-primary btn-sm",
-                             width = "100%"
-                           )
-                         )
-                       )
+                   div(
+                     style = "display:flex; align-items:flex-end; padding-bottom:15px;",
+                     tagAppendAttributes(
+                       actionButton(ns("complete_size"), "Mark Complete", icon = icon("flag-checkered")),
+                       class = "phr-act phr-act--green", style = "height:34px;"
                      )
                    )
+                 )
                  ),
-
                  hr(),
 
                  # Four planning calculators
@@ -312,37 +309,40 @@ mod_planning_sample_size_ui <- function(id) {
 
                tabPanel(
                  title = "Sampling",
-                 br(), br(), br(),
+                 br(),
 
-                 # ---- Main Flex Layout: Three-column structure ----
+                 phr_actions_panel(
+                   label = "Sampling Controls",
+                   tags$style(HTML(
+                     ".phr-act{width:100%; min-height:34px; font-size:11px; padding:4px 5px;
+                        line-height:1.2; white-space:normal; color:#333; border:1px solid rgba(0,0,0,.15);}
+                      .phr-act--blue{background:#d6e8fa;} .phr-act--teal{background:#d3f0ec;}
+                      .phr-act--purple{background:#e6dcf5;} .phr-act--yellow{background:#fbf0c4;}
+                      .phr-act--orange{background:#fde0c8;} .phr-act--green{background:#d4efd6;}
+                      .phr-act--red{background:#f8d0d0;} .phr-act--grey{background:#e4e7ea;}
+                      .phr-act:hover,.phr-act:focus{filter:brightness(.95); color:#222;}"
+                   )),
+                   div(
+                     style = "width:100%; display:grid; grid-template-columns:repeat(3, minmax(100px, 1fr)) minmax(70px, 0.6fr) repeat(3, minmax(100px, 1fr)); gap:6px; align-items:center; padding-bottom:6px;",
+                     act_btn(actionButton(ns("import_frame_btn"), "Import Frame", icon = icon("file-import")), "purple"),
+                     act_btn(actionButton(ns("validate_frame"), "Validate Frame", icon = icon("circle-check")), "yellow"),
+                     uiOutput(ns("reserve_btn_ui")),
+                     div(
+                       style = "margin-bottom:-15px;",
+                       numericInput(ns("n_reserves"), NULL, value = 0, min = 0, width = "100%")
+                     ),
+                     act_btn(actionButton(ns("draw_sample"), "Draw Sample", icon = icon("dice")), "blue"),
+                     act_btn(downloadButton(ns("export_sampling"), "Export Sampling"), "orange"),
+                     act_btn(actionButton(ns("complete_sampling"), "Mark Complete", icon = icon("flag-checkered")), "green")
+                   )
+                 ),
+
+                 br(),
+
                  div(
                    class = "phr-sampling-layout",
 
-                   # Left column (≈25%)
-                   div(
-                     class = "phr-sampling-col phr-sampling-col--controls",
-                     h4("Sampling Controls", class = "phr-section-title"),
-                     fileInput(
-                       ns("import_frame"),
-                       "Import Sampling Frame",
-                       accept = c(
-                         ".csv",
-                         ".xlsx",
-                         ".xls"
-                       ),
-                       width = "100%"
-                     ),
-                     wellPanel(
-                     class = "well phr-calc-panel",
-                       h5("Reserve Clusters", class = "phr-result-title"),
-                       checkboxInput(ns("include_reserves"), "Include reserve clusters", value = FALSE),
-                       numericInput(ns("n_reserves"), "Number per strata", value = 0, min = 0)
-                     ),
-                     br(),
-                     actionButton(ns("draw_sample"), "Draw Sample", class = "btn-success", width = "100%")
-                   ),
-
-                   # Middle column (≈37.5%)
+                   # Left table
                    div(
                      class = "phr-sampling-col phr-sampling-col--table",
                      h4("Imported Sampling Frame", class = "phr-section-title"),
@@ -352,7 +352,7 @@ mod_planning_sample_size_ui <- function(id) {
                      )
                    ),
 
-                   # Right column (≈37.5%)
+                   # Right table
                    div(
                      class = "phr-sampling-col phr-sampling-col--table",
                      h4("Sample Results", class = "phr-section-title"),
@@ -982,6 +982,17 @@ mod_planning_sample_size_server <- function(id) {
 
     # ▶️ OBSERVE - IMPORT SAMPLING FRAME ####
 
+    observeEvent(input$import_frame_btn, {
+      showModal(modalDialog(
+        title = "Import Sampling Frame",
+        easyClose = TRUE,
+        p(class = "text-muted",
+          "Choose a CSV or Excel file with columns stratum, psu, population_size and inclusion."),
+        fileInput(ns("import_frame"), label = NULL, accept = c(".csv", ".xlsx", ".xls"), width = "100%"),
+        footer = modalButton("Cancel")
+      ))
+    })
+
     observeEvent(input$import_frame, {
 
       phrutils::phr_try({
@@ -1096,9 +1107,102 @@ mod_planning_sample_size_server <- function(id) {
       hint = "Verify file format and sampling frame structure."
       )
 
+      removeModal()
+
     })
 
 
+
+    # ▶️ OBSERVE - RESERVE CLUSTER TOGGLE ####
+    reserves_on <- reactiveVal(FALSE)
+
+    observeEvent(input$toggle_reserves, {
+      reserves_on(!isTRUE(reserves_on()))
+    })
+
+    output$reserve_btn_ui <- renderUI({
+      on <- isTRUE(reserves_on())
+      tagAppendAttributes(
+        actionButton(
+          ns("toggle_reserves"),
+          if (on) "Reserve Clusters: On" else "Reserve Clusters: Off",
+          icon = icon(if (on) "toggle-on" else "toggle-off")
+        ),
+        class = paste("phr-act", if (on) "phr-act--teal" else "phr-act--grey")
+      )
+    })
+
+    observe({
+      shinyjs::toggleState("n_reserves", condition = isTRUE(reserves_on()))
+    })
+
+    # ▶️ OBSERVE - EXPORT SAMPLING ####
+    output$export_sampling <- downloadHandler(
+      filename = function() paste0("sampling_", format(Sys.Date(), "%Y%m%d"), ".xlsx"),
+      content = function(file) {
+        get_member <- function(m) {
+          x <- tryCatch(protocol_r()$get(field = "sampling_frame", member = m), error = function(e) NULL)
+          if (is.data.frame(x)) x else data.frame()
+        }
+        writexl::write_xlsx(
+          list(
+            SamplingFrame = get_member("..log_df"),
+            DrawnSample = get_member("drawn_sample"),
+            DrawnSampleFull = get_member("drawn_sample_full")
+          ),
+          path = file
+        )
+      }
+    )
+
+    # ▶️ OBSERVE - VALIDATE SAMPLING FRAME ####
+    observeEvent(input$validate_frame, {
+      res <- tryCatch(
+        protocol_r()$call(field = "sampling_frame", member = "validate"),
+        error = function(e) e
+      )
+      failed <- inherits(res, "error") || isFALSE(res) ||
+        isTRUE(tryCatch(phrutils::phr_failed(res), error = function(e) FALSE))
+      if (failed) {
+        msg <- if (inherits(res, "error")) conditionMessage(res) else
+          phrutils::phr_txt("the sampling frame is not valid, see the log.")
+        showNotification(paste0(phrutils::phr_txt("Validate"), ": ", msg),
+                         type = "error", duration = 15)
+      } else {
+        showNotification(
+          paste0(phrutils::phr_txt("Validate"), ": ", phrutils::phr_txt("sampling frame is valid")),
+          type = "message")
+      }
+      phr_touch_module(module_name = "protocol", session = session)
+    })
+
+    # ▶️ OBSERVE - MARK COMPLETE ####
+    size_complete <- iphra_planning_complete_rv(session, "size")
+    sampling_complete <- iphra_planning_complete_rv(session, "sampling")
+
+    observeEvent(input$complete_size, {
+      size_complete(!isTRUE(size_complete()))
+    })
+    observeEvent(input$complete_sampling, {
+      sampling_complete(!isTRUE(sampling_complete()))
+    })
+
+    observe({
+      done <- isTRUE(size_complete())
+      updateActionButton(
+        session, "complete_size",
+        label = if (done) "Mark Incomplete" else "Mark Complete",
+        icon = icon(if (done) "rotate-left" else "flag-checkered")
+      )
+    })
+    observe({
+      done <- isTRUE(sampling_complete())
+      updateActionButton(
+        session, "complete_sampling",
+        label = if (done) "Mark Incomplete" else "Mark Complete",
+        icon = icon(if (done) "rotate-left" else "flag-checkered")
+      )
+    })
 
     # ▶️ OBSERVE - DRAW SAMPLE ####
     observeEvent(input$draw_sample, {

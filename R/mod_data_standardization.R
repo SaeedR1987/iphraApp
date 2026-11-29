@@ -84,7 +84,7 @@ mod_data_standardization_server <- function(id, lang_r = function() "en") {
         paste0(n, " (", class(ds[[n]])[1], ")")
       }, character(1)))
       btn <- function(x, color) shiny::tagAppendAttributes(x, class = paste("phr-act", paste0("phr-act--", color)))
-      phr_toolbar(
+      phr_actions_panel(
         shiny::tags$style(shiny::HTML(
           ".phr-cl-left .form-group{margin-bottom:4px;} .phr-cl-left .radio-inline{font-size:13px;}
            .phr-act{width:100%; height:100%; min-height:34px; font-size:11px; padding:4px 5px;

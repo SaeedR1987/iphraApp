@@ -69,6 +69,32 @@ phr_toolbar <- function(..., class = NULL) {
   div(class = phr_cls("phr-toolbar", class), role = "toolbar", ...)
 }
 
+#' Collapsible "Actions" container (chevron toggle, same look as the Step banner).
+#' @noRd
+phr_actions_panel <- function(..., label = phrutils::phr_txt("Actions")) {
+  tags$details(
+    open = NA,
+    class = "phr-toolbar phr-actions-panel",
+    role = "toolbar",
+    style = "display:block; width:100%; box-sizing:border-box; background:#fff; padding:8px 16px;",
+    tags$style(HTML(
+      "details.phr-actions-panel > summary{list-style:none;}
+       details.phr-actions-panel > summary::-webkit-details-marker{display:none;}
+       details.phr-actions-panel:not([open]) > summary .glyphicon{transform:rotate(-90deg);}"
+    )),
+    tags$summary(
+      style = "cursor:pointer; font-weight:600; outline:none;",
+      span(class = "glyphicon glyphicon-chevron-down",
+           style = "margin-right:6px; padding:0 4px; color:#555; font-size:12px;"),
+      label
+    ),
+    div(
+      style = "display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px;",
+      ...
+    )
+  )
+}
+
 #' @param status One of "info", "success", "warning", "error".
 #' @noRd
 phr_alert <- function(..., status = c("info", "success", "warning", "error"),

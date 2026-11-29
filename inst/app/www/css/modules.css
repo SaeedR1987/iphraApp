@@ -1,7 +1,7 @@
 /* IPHRA module-level styling (Stage 4 prototype): Tools master and Planning sample size. */
 
 .phr-calc-panel { padding: var(--phr-space-3) var(--phr-space-4); font-size: var(--phr-text-sm); }
-.phr-calc-col { min-width: 300px; }
+.phr-calc-col { min-width: 0; }
 
 .iphra-preset-btn { display: block; width: 100%; margin: 0 0 6px 0; white-space: normal; }
 .phr-section-title {
@@ -71,3 +71,8 @@
 .phr-import-table .selectize-input { font-size: 12px; min-height: 32px; height: 32px; }
 .phr-import-table td { vertical-align: middle !important; }
 #data_import-toolbar .btn, .phr-toolbar .btn { font-size: 13px; }
+
+/* Goals > Objectives presets and indicator lists */
+.iphra-goals-preset-btn { font-size: 11px; padding: 5px 6px; }
+.iphra-goals-lists > [class*="col-sm-"] { padding-left: 5px; padding-right: 5px; }
+.iphra-goals-lists .rank-list-item { font-size: 12px; }

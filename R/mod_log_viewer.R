@@ -124,6 +124,7 @@ mod_log_viewer_server <- function(id, open = function() NULL) {
       reopened()
       input$refresh
       iphra_session$version_signal()()
+      iphra_session$log_signal()()
       iphra_log_sources(iphra_session)
     })
 
@@ -204,10 +205,10 @@ mod_log_viewer_server <- function(id, open = function() NULL) {
       if (is.null(log_df) || !is.data.frame(log_df) || nrow(log_df) == 0L) {
         log_df <- data.frame(
           datetime = as.POSIXct(character(0)), version = integer(0),
-          name = character(0), log_message = character(0)
+          name = character(0), level = character(0), log_message = character(0)
         )
       }
-      cols <- intersect(c("datetime", "version", "name", "log_message"), names(log_df))
+      cols <- intersect(c("datetime", "version", "level", "name", "log_message"), names(log_df))
       DT::datatable(
         as.data.frame(log_df)[, cols, drop = FALSE],
         rownames = FALSE,

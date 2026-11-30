@@ -43,6 +43,7 @@ init_session <- function(session = shiny::getDefaultReactiveDomain(),
     # 2. IPHRASession R6 object (serializable project state)
 
     session$userData$phr_session <- PHRSession$new(project_name = project_name)
+    iphra_register_log_sink()
 
 
     # 3. Global settings and user preferences (transient)
@@ -121,6 +122,29 @@ init_session <- function(session = shiny::getDefaultReactiveDomain(),
   }
 
   session$userData$phr_session
+}
+
+#' Route phrutils events into the active session's PHRSession log
+#'
+#' Registers (once per R process) a `phrutils` log sink. The sink resolves the
+#' target `PHRSession` from the current Shiny reactive domain on every call,
+#' so concurrent users never share a log and no per-session cleanup is needed.
+#' Events raised by `PHRSession`'s own `..phr_try_step()` calls are skipped
+#' because those methods already log their step failures.
+#'
+#' @return Invisibly `NULL`.
+#' @noRd
+iphra_register_log_sink <- function() {
+  phrutils::phr_set_log_sink(function(level, origin, message, hint, source) {
+    domain <- shiny::getDefaultReactiveDomain()
+    target <- if (is.null(domain)) NULL else domain$userData$phr_session
+    if (is.null(target)) return(invisible(NULL))
+    if (identical(source, "try_return") && startsWith(origin %||% "", "PHRSession$")) {
+      return(invisible(NULL))
+    }
+    target$log_event(level = level, origin = origin, message = message, hint = hint)
+  })
+  invisible(NULL)
 }
 
 #' @title Get Serializable Session

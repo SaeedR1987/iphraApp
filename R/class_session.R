@@ -83,6 +83,42 @@ PHRSession <- R6::R6Class(
         r_version = R.version.string
       )
       private$..version_rv <- shiny::reactiveVal(private$..metadata$version)
+      private$..log_rv <- shiny::reactiveVal(0L)
+      invisible(self)
+    },
+
+    #' @description
+    #' Reactive signal bumped every time `log_event()` records an entry, so
+    #' views such as the Debug Console refresh in real time without marking
+    #' the project as modified.
+    #' @return A `shiny::reactiveVal()` function.
+    log_signal = function() {
+      private$..log_rv
+    },
+
+    #' @description
+    #' Record an event (typically forwarded by the `phrutils` log sink) in
+    #' the session change log and notify log viewers. Does not bump the
+    #' project version. Consecutive identical entries are logged once.
+    #'
+    #' @param level One of `"error"`, `"warning"` or `"info"`.
+    #' @param origin Optional origin of the event.
+    #' @param message Message text.
+    #' @return Invisibly returns `self`.
+    log_event = function(level = "info", origin = NULL, message = NULL, hint = NULL) {
+      message <- paste(as.character(message), collapse = " ")
+      key <- paste(level, message, sep = "\u001f")
+      if (identical(private$..last_logged_condition, key)) {
+        return(invisible(self))
+      }
+      private$..touch(
+        log = TRUE, touch = FALSE, display = FALSE,
+        name = origin %||% "phrutils", message = message, level = level
+      )
+      private$..log_counter <- private$..log_counter + 1L
+      if (is.function(private$..log_rv)) {
+        private$..log_rv(private$..log_counter)
+      }
       invisible(self)
     },
 
@@ -682,6 +718,9 @@ PHRSession <- R6::R6Class(
     # @field ..version_rv Session-wide reactiveVal mirroring `..metadata$version`.
     ..version_rv = NULL,
 
+    # @field ..log_rv Reactive counter bumped by `log_event()`.
+    ..log_rv = NULL,
+    ..log_counter = 0L,
     # @field ..module_signals Named list of per-module reactiveVals.
     ..module_signals = list(),
 

@@ -15,6 +15,8 @@ change signals, and serialization (save/load) of project files.
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-PHRSession-initialize}{\code{PHRSession$new()}}
+    \item \href{#method-PHRSession-log_signal}{\code{PHRSession$log_signal()}}
+    \item \href{#method-PHRSession-log_event}{\code{PHRSession$log_event()}}
     \item \href{#method-PHRSession-version_signal}{\code{PHRSession$version_signal()}}
     \item \href{#method-PHRSession-set_module}{\code{PHRSession$set_module()}}
     \item \href{#method-PHRSession-get_module}{\code{PHRSession$get_module()}}
@@ -63,6 +65,54 @@ change signals, and serialization (save/load) of project files.
   }
   \subsection{Returns}{
     A new PHRSession object.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PHRSession-log_signal"></a>}}
+\if{latex}{\out{\hypertarget{method-PHRSession-log_signal}{}}}
+\subsection{\code{PHRSession$log_signal()}}{
+  Reactive signal bumped every time `log_event()` records an entry, so
+views such as the Debug Console refresh in real time without marking
+the project as modified.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PHRSession$log_signal()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A `shiny::reactiveVal()` function.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PHRSession-log_event"></a>}}
+\if{latex}{\out{\hypertarget{method-PHRSession-log_event}{}}}
+\subsection{\code{PHRSession$log_event()}}{
+  Record an event (typically forwarded by the `phrutils` log sink) in
+the session change log and notify log viewers. Does not bump the
+project version. Consecutive identical entries are logged once.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PHRSession$log_event(
+  level = "info",
+  origin = NULL,
+  message = NULL,
+  hint = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{level}}{One of `"error"`, `"warning"` or `"info"`.}
+      \item{\code{origin}}{Optional origin of the event.}
+      \item{\code{message}}{Message text.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly returns `self`.
   }
 }
 

@@ -149,7 +149,7 @@ mod_tools_wash_kii_server <- function(id){
 
       if (nrow(sel_df) == 0) return(empty)
 
-      survey <- protocol_r()$tools$tool_kii_wash_service_provider_iphra_v2$revised_survey
+      survey <- iphra_tool_field(protocol_r()$tools[["tool_kii_wash_service_provider_iphra_v2"]], "revised_survey")
       if (is.null(survey) || !is.data.frame(survey) || nrow(survey) == 0 ||
           !all(c("indicator_code", "time_seconds") %in% names(survey))) {
         return(empty)
@@ -239,7 +239,7 @@ mod_tools_wash_kii_server <- function(id){
 
       filters$restore()
 
-      codes <- as.character(tool$selected_indicator_codes %||% character(0))
+      codes <- as.character(iphra_tool_field(tool, "selected_indicator_codes") %||% character(0))
       if (length(codes) > 0) {
         bank <- isolate(all_indicators())
         selected(codes)

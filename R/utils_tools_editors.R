@@ -108,7 +108,9 @@ iphra_lcsi_renderer <- function() {
 }
 
 iphra_tool_field <- function(tool, field) {
-  tryCatch(tool$get(field = field), error = function(e) tryCatch(tool[[field]], error = function(e2) NULL))
+  if (is.null(tool)) return(NULL)
+  if (!startsWith(field, "..")) field <- paste0("..", field)
+  tryCatch(tool$get(field = field), error = function(e) NULL)
 }
 
 iphra_blank_to_na <- function(df) {
@@ -823,7 +825,7 @@ iphra_tools_editors_server <- function(input, output, session, get_tool, active_
     for (col in intersect(names(values), names(sv))) {
       sv[[col]][rows$idx] <- values[[col]]
     }
-    tool$revised_survey <- sv
+    tool$set(field = "..revised_survey", value = sv)
   }
 
   shiny::observeEvent(input$ctx_save, {

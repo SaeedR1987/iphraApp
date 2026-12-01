@@ -191,7 +191,7 @@ iphra_tools_state <- function(proto, complete, validated) {
     tool <- tryCatch(proto$get(field = "tools", role = r), error = function(e) NULL) %||%
       tryCatch(proto$tools[[r]], error = function(e) NULL)
     codes <- if (is.null(tool)) character(0) else
-      as.character(tryCatch(tool$get(field = "selected_indicator_codes"), error = function(e) NULL) %||% character(0))
+      as.character(tryCatch(tool$get(field = "..selected_indicator_codes"), error = function(e) NULL) %||% character(0))
     codes <- codes[!is.na(codes) & nzchar(codes)]
     list(
       role = r,

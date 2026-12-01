@@ -390,7 +390,9 @@ iphra_schema_repair_server <- function(input, output, session, iphra_session, da
   # ---- tool reference -------------------------------------------------------
   tool <- shiny::reactive({
     t <- tool_r()
-    if (is.null(t) || !is.data.frame(t$survey) || !is.data.frame(t$choices)) NULL else t
+    if (is.null(t) ||
+        !is.data.frame(iphra_tool_field(t, "survey")) ||
+        !is.data.frame(iphra_tool_field(t, "choices"))) NULL else t
   })
 
   output$rm_ref_ui <- shiny::renderUI({
@@ -412,7 +414,7 @@ iphra_schema_repair_server <- function(input, output, session, iphra_session, da
     t <- tool()
     shiny::req(t, input$rm_ref_type)
     is_survey <- identical(input$rm_ref_type, "survey")
-    df <- if (is_survey) t$survey else t$choices
+    df <- iphra_tool_field(t, if (is_survey) "survey" else "choices")
     key <- if (is_survey) "name" else "list_name"
     shiny::req(key %in% names(df))
     q <- trimws(input$rm_ref_search %||% "")

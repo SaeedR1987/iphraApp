@@ -287,9 +287,9 @@ mod_tools_master_server <- function(id, active_tab = function() NULL) {
         }, error = function(e) data.frame())
       }
       list(
-        survey = safe_df(tool$get(field = "revised_survey")),
-        choices = safe_df(tool$get(field = "revised_choices")),
-        settings = safe_df(tool$get(field = "revised_settings"))
+        survey = safe_df(tool$get(field = "..revised_survey")),
+        choices = safe_df(tool$get(field = "..revised_choices")),
+        settings = safe_df(tool$get(field = "..revised_settings"))
       )
     }
 
@@ -313,7 +313,7 @@ mod_tools_master_server <- function(id, active_tab = function() NULL) {
         done <- character(0)
         for (r in roles) {
           tool <- get_tool(r)
-          codes <- as.character(tool$get(field = "selected_indicator_codes") %||% character(0))
+          codes <- as.character(tool$get(field = "..selected_indicator_codes") %||% character(0))
           if (!length(codes)) next
           tool$call(field = "filter_survey_by_indicator", indicator_codes = codes)
           done <- c(done, r)

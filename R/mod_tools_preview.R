@@ -102,7 +102,7 @@ mod_tools_preview_server <- function(id, active_tab = function() NULL) {
     output$survey_tbl <- DT::renderDT(render_tbl(sheet("revised_survey"), "No survey available."))
     output$choices_tbl <- DT::renderDT(render_tbl(sheet("revised_choices"), "No choices available."))
     settings_langs <- function(tool) {
-      sv <- tryCatch(tool$get(field = "revised_survey"), error = function(e) NULL)
+      sv <- tryCatch(tool$get(field = "..revised_survey"), error = function(e) NULL)
       sub("^label::", "", grep("^label::", names(sv), value = TRUE))
     }
 
@@ -133,14 +133,14 @@ mod_tools_preview_server <- function(id, active_tab = function() NULL) {
       shiny::req(tool, hot)
       phrutils::phr_try({
         new <- rhandsontable::hot_to_r(hot)
-        st <- tool$get(field = "revised_settings")
+        st <- tool$get(field = "..revised_settings")
         if (!is.data.frame(st) || !nrow(st)) {
           st <- data.frame(form_title = NA_character_, version = NA_character_, default_language = NA_character_, stringsAsFactors = FALSE)
         }
         old_lang <- as.character(st$default_language[1])
         st[["form_title"]] <- as.character(new$form_title[1])
         st[["version"]] <- as.character(new$version[1])
-        tool$revised_settings <- st
+        tool$set(field = "..revised_settings", value = st)
         lang <- as.character(new$default_language[1])
         if (!is.na(lang) && nzchar(lang) && !identical(lang, old_lang)) {
           tool$change_default_language(language = lang)
@@ -156,7 +156,7 @@ mod_tools_preview_server <- function(id, active_tab = function() NULL) {
     output$summary_tbl <- shiny::renderTable({
       empty <- data.frame(Indicator = character(0), Minutes = numeric(0), stringsAsFactors = FALSE)
       tool <- tool_r()
-      codes <- as.character(tryCatch(tool$get(field = "selected_indicator_codes"), error = function(e) NULL))
+      codes <- as.character(tryCatch(tool$get(field = "..selected_indicator_codes"), error = function(e) NULL))
       survey <- sheet("revised_survey")
       if (!length(codes) || !all(c("indicator_code", "time_seconds") %in% names(survey))) {
         return(empty)

@@ -227,7 +227,7 @@ mod_tools_household_server <- function(id){
 
       tool <- protocol_r()$get(field = "tools", role = "tool_household_iphra_v2")
 
-      survey <- tool$get(field = "revised_survey")
+      survey <- tool$get(field = "..revised_survey")
 
       if (is.null(survey) || !is.data.frame(survey) || nrow(survey) == 0 ||
           !all(c("indicator_code", "time_seconds") %in% names(survey))) {
@@ -276,7 +276,7 @@ mod_tools_household_server <- function(id){
 
       filters$restore()
 
-      selected(as.character(tool$get(field = "selected_indicator_codes") %||% character(0)))
+      selected(as.character(tool$get(field = "..selected_indicator_codes") %||% character(0)))
 
 
     }, ignoreInit = TRUE)
@@ -330,7 +330,7 @@ mod_tools_household_server <- function(id){
 
         tool <- protocol_r()$get(field = "tools", role = "tool_household_iphra_v2")
 
-        tool$set(field = "selected_indicator_codes", value = codes)
+        tool$set(field = "..selected_indicator_codes", value = codes)
 
         indicators_selected <- selected_indicators()
 

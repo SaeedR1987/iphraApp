@@ -357,8 +357,12 @@ IPHRAProtocol <- R6::R6Class(
             sv
           }
 
-          tool$survey <- .update_recall_in_survey(tool$survey)
-          tool$revised_survey <- .update_recall_in_survey(tool$revised_survey)
+          for (fld in c("..survey", "..revised_survey")) {
+            tool$set(
+              field = fld,
+              value = .update_recall_in_survey(tool$get(field = fld))
+            )
+          }
 
           private$..touch()
           phrutils::phr_message(

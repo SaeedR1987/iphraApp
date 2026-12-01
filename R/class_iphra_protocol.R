@@ -235,7 +235,7 @@ IPHRAProtocol <- R6::R6Class(
               t
             } else {
               phrutils::phr_warning(
-                message = glue::glue(
+                message = private$..phr_txt(
                   "XLSForm file not found for '{tool_name}': {xlsx_file}. Creating empty tool."
                 ),
                 origin = "IPHRAProtocol$add_tools"
@@ -245,9 +245,13 @@ IPHRAProtocol <- R6::R6Class(
           }
 
           if (is.null(self$tools)) {
-            self$tools <- list()
+
+            self$set(field = "tools", value = list())
+
           }
-          self$tools[[tool_name]] <- tool
+
+          self$set(field = "tools", role = tool_name, value = tool)
+          # self$tools[[tool_name]] <- tool
           private$..touch()
           phrutils::phr_message(
             glue::glue("IPHRA tool '{tool_name}' added."),

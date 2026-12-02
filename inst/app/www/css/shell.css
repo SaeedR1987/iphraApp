@@ -113,6 +113,16 @@ body.phr-sidebar-collapsed .phr-sidebar__label { position: absolute; width: 1px;
 body.phr-sidebar-collapsed .phr-sidebar__link { justify-content: center; padding-left: 0; padding-right: 0; }
 body.phr-sidebar-collapsed .phr-sidebar__toggle { text-align: center; padding-left: 0; padding-right: 0; }
 
+/* Tool Design: Available / Selected indicator lists scroll independently */
+#tool_tabs [id$="available_ui"] .rank-list-container,
+#tool_tabs [id$="selected_ui"] .rank-list-container { height: 420px; overflow-y: auto; overflow-x: hidden; }
+
+/* Goals and Objectives: Available / Selected objective lists (primary and secondary) */
+[id^="goals-"][id$="available_ui"] .rank-list-container,
+[id^="goals-"][id$="selected_ui"] .rank-list-container,
+[id^="goals-"][id$="available_sdr_ui"] .rank-list-container,
+[id^="goals-"][id$="selected_sdr_ui"] .rank-list-container { height: 420px; overflow-y: auto; overflow-x: hidden; }
+
 /* Tool Design group: tool rows with add / remove buttons */
 .phr-sidebar__tool { display: flex; align-items: center; gap: var(--phr-space-2); padding: 0; margin: 0; }
 .phr-sidebar__tool-label { flex: 1 1 auto; min-width: 0; font-size: 10px; line-height: 1.1; }

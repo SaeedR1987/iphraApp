@@ -11,41 +11,59 @@
 mod_data_import_ui <- function(id) {
   ns <- shiny::NS(id)
   shiny::tagList(
-    shiny::div(
-      style = "display:none;",
-      shiny::fileInput(
-        ns("file"), label = NULL,
-        accept = c(".xlsx", ".xls", ".xlsm", ".csv", ".txt")
-      )
-    ),
-    shiny::div(
-      style = "display:none;",
-      shiny::fileInput(
-        ns("tool_files"), label = NULL, multiple = TRUE,
-        accept = c(".xlsx", ".xls", ".xlsm")
-      )
-    ),
     shiny::uiOutput(ns("toolbar")),
     shiny::uiOutput(ns("empty")),
-    shiny::uiOutput(ns("filters")),
-    rhandsontable::rHandsontableOutput(ns("table"), height = "auto")
+    shiny::uiOutput(ns("viewer"))
   )
 }
 
-#' Data types a sheet can be imported as.
+#' Data types a sheet can be imported as (datasets of the Household tool).
 #'
-#' `hh` marks classes that accept a household-link column (`hh_uuid`).
+#' `hh` marks classes that accept a household-link column (`hh_uuid`);
+#' `pattern` is used to pre-select the matching sheet.
 #' @noRd
 iphra_data_types <- function() {
   list(
-    household = list(label = "Household data", class = "HouseholdData", hh = FALSE),
-    individual = list(label = "Individual / roster data", class = "IndividualData", hh = TRUE),
-    death = list(label = "Deaths (individual)", class = "DeathIndividualData", hh = TRUE),
-    health = list(label = "Health (individual)", class = "HealthIndividualData", hh = TRUE),
-    nutrition = list(label = "Nutrition (individual)", class = "NutritionIndividualData", hh = TRUE),
-    woman = list(label = "Women (individual)", class = "WomanIndividualData", hh = TRUE),
-    water = list(label = "Water containers", class = "WaterContainerData", hh = TRUE)
+    household = list(label = "Household data", class = "HouseholdData", hh = FALSE, pattern = "household|hh|main"),
+    individual = list(label = "Individual / roster data", class = "IndividualData", hh = TRUE, pattern = "roster|individual|member|person"),
+    death = list(label = "Deaths (individual)", class = "DeathIndividualData", hh = TRUE, pattern = "death|mortal"),
+    health = list(label = "Health (individual)", class = "HealthIndividualData", hh = TRUE, pattern = "health"),
+    nutrition = list(label = "Nutrition (individual)", class = "NutritionIndividualData", hh = TRUE, pattern = "nutri|muac|child"),
+    woman = list(label = "Women (individual)", class = "WomanIndividualData", hh = TRUE, pattern = "wom[ae]n|repro"),
+    water = list(label = "Water containers", class = "WaterContainerData", hh = TRUE, pattern = "water|container")
   )
+}
+
+#' Resolve an exported phr data class generator, with a clear error if the
+#' installed phr build lacks it.
+#' @noRd
+iphra_phr_class <- function(name) {
+  if (!name %in% getNamespaceExports("phr")) {
+    stop("phr does not provide the data class '", name, "'. Update the phr package.", call. = FALSE)
+  }
+  getExportedValue("phr", name)
+}
+
+#' Dataset slots of the Import Datasets modal, grouped by tool.
+#'
+#' The Household tool has one slot per linked dataset type; every other tool
+#' has a single slot imported as a generic `phr::Data` object.
+#' @noRd
+iphra_dataset_slots <- function() {
+  hh_types <- iphra_data_types()
+  slots <- lapply(names(hh_types), function(k) {
+    t <- hh_types[[k]]
+    list(key = k, group = "tool_household_iphra_v2", label = t$label,
+         class = t$class, hh = t$hh, pattern = t$pattern)
+  })
+  for (d in iphra_tool_definitions()) {
+    if (identical(d$code, "household")) next
+    slots[[length(slots) + 1L]] <- list(
+      key = d$code, group = d$name, label = paste(d$label, "data"),
+      class = "Data", hh = FALSE, pattern = ""
+    )
+  }
+  slots
 }
 
 #' Link newly imported datasets to the HouseholdData object.
@@ -112,18 +130,6 @@ iphra_guess_column <- function(cols, patterns) {
   if (length(hit)) cols[hit[1]] else NULL
 }
 
-iphra_guess_type <- function(sheet_name, n_sheets) {
-  nm <- tolower(sheet_name)
-  if (grepl("death|mortal", nm)) return("death")
-  if (grepl("water|container", nm)) return("water")
-  if (grepl("nutri|muac|child", nm)) return("nutrition")
-  if (grepl("wom[ae]n|repro", nm)) return("woman")
-  if (grepl("health", nm)) return("health")
-  if (grepl("roster|individual|member|person", nm)) return("individual")
-  if (grepl("household|hh|main", nm) || n_sheets == 1L) return("household")
-  "skip"
-}
-
 # Table of a Data object at the given stage (raw = as imported).
 iphra_dataset_frame <- function(obj, stage = "raw") {
   df <- obj$get_data(stage)
@@ -145,18 +151,15 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
     ns <- session$ns
     iphra_session <- get_session(session)
     tx <- function(x) phrutils::phr_txt(x, lang = lang_r(), default = gsub("\\{", "{{", x))
-    types <- iphra_data_types()
     max_rows <- 5000L
 
     options(shiny.maxRequestSize = max(getOption("shiny.maxRequestSize", 5 * 1024^2),
                                        500 * 1024^2))
 
-    pending <- shiny::reactiveVal(NULL)
     datasets_r <- iphra_session$get_module_reactive("datasets")
     datasets <- shiny::reactive(datasets_r() %||% list())
     tools_r <- iphra_session$get_module_reactive("imported_tools")
     tools_imported <- shiny::reactive(tools_r() %||% list())
-    pending_tools <- shiny::reactiveVal(NULL)
 
     go_to_import <- function() {
       shiny::updateNavbarPage(session$rootScope(), "workflow_nav", selected = "import")
@@ -164,51 +167,93 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
 
     # ---- toolbar and empty state ------------------------------------------
     output$toolbar <- shiny::renderUI({
-      ds <- datasets()
-      choices <- if (length(ds)) {
-        stats::setNames(names(ds), vapply(names(ds), function(n) {
-          paste0(n, " (", class(ds[[n]])[1], ")")
-        }, character(1)))
-      }
       phr_actions_panel(
         shiny::actionButton(
           ns("open_import"), tx("Import Dataset(s)"),
-          icon = shiny::icon("upload"), class = "btn-primary",
-          onclick = "iphraImportFile(); return false;"
+          icon = shiny::icon("upload"), class = "btn-primary"
         ),
         shiny::actionButton(
           ns("open_tool_import"), tx("Import Data Collection Tool(s)"),
-          icon = shiny::icon("file-import"), class = "btn-primary",
-          onclick = "iphraImportToolFiles(); return false;"
+          icon = shiny::icon("file-import"), class = "btn-primary"
         ),
         if (length(tools_imported())) {
           shiny::span(class = "phr-toolbar__info",
                       paste0(length(tools_imported()), " ", tx("tool(s) imported:"), " ",
                              paste(names(tools_imported()), collapse = ", ")))
-        },
-        if (length(ds)) {
-          shiny::tagList(
-            shiny::div(
-              style = "display:inline-block; min-width:320px; margin-left:12px;",
-              shiny::selectInput(
-                ns("dataset"), label = NULL, choices = choices,
-                selected = shiny::isolate(input$dataset), width = "100%"
-              )
-            ),
-            shiny::actionButton(ns("remove_dataset"), tx("Remove dataset"),
-                                icon = shiny::icon("trash"), class = "btn-default")
-          )
-        },
-        if (length(ds)) shiny::uiOutput(ns("stage_ui"), inline = TRUE),
-        if (length(ds)) shiny::span(class = "phr-toolbar__info", shiny::textOutput(ns("dataset_info"), inline = TRUE))
+        }
       )
     })
 
     output$empty <- shiny::renderUI({
-      if (length(datasets())) return(NULL)
+      if (length(datasets()) || length(tools_imported())) return(NULL)
       phr_info_panel(
         tx("Select an Excel or CSV file, then choose which type of dataset each sheet should be imported as."),
         title = tx("No datasets imported yet")
+      )
+    })
+
+    # ---- viewer tabset (tabs shown only when their content exists) --------
+    viewer_flags <- shiny::reactiveVal(c(data = FALSE, tools = FALSE))
+    shiny::observe({
+      flags <- c(data = length(datasets()) > 0, tools = length(tools_imported()) > 0)
+      if (!identical(shiny::isolate(viewer_flags()), flags)) viewer_flags(flags)
+    })
+
+    output$viewer <- shiny::renderUI({
+      flags <- viewer_flags()
+      tabs <- list()
+      if (flags[["data"]]) {
+        tabs <- c(tabs, list(shiny::tabPanel(
+          tx("Dataset Viewer"), value = "dataset_viewer",
+          shiny::br(),
+          shiny::div(
+            style = "display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; margin-bottom:8px;",
+            shiny::div(style = "min-width:320px;", shiny::uiOutput(ns("dataset_select_ui"))),
+            shiny::actionButton(ns("remove_dataset"), tx("Remove dataset"),
+                                icon = shiny::icon("trash"), class = "btn-default"),
+            shiny::div(style = "flex:1; min-width:0;", shiny::uiOutput(ns("filters")))
+          ),
+          shiny::div(
+            style = "margin-bottom:8px;",
+            shiny::uiOutput(ns("stage_ui"), inline = TRUE),
+            shiny::span(class = "phr-toolbar__info", shiny::textOutput(ns("dataset_info"), inline = TRUE))
+          ),
+          rhandsontable::rHandsontableOutput(ns("table"), height = "auto")
+        )))
+      }
+      if (flags[["tools"]]) {
+        tabs <- c(tabs, list(shiny::tabPanel(
+          tx("Imported Tool Viewer"), value = "tool_viewer",
+          shiny::br(),
+          shiny::div(
+            style = "display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; margin-bottom:8px;",
+            shiny::div(style = "min-width:280px;", shiny::uiOutput(ns("tool_select_ui"))),
+            shiny::div(style = "min-width:160px;", shiny::uiOutput(ns("tool_sheet_ui"))),
+            shiny::div(style = "flex:1; min-width:0;", shiny::uiOutput(ns("tool_filters")))
+          ),
+          shiny::div(
+            style = "margin-bottom:8px;",
+            shiny::span(class = "phr-toolbar__info", shiny::textOutput(ns("tool_info"), inline = TRUE))
+          ),
+          rhandsontable::rHandsontableOutput(ns("tool_table"), height = "auto")
+        )))
+      }
+      if (!length(tabs)) return(NULL)
+      do.call(shiny::tabsetPanel, c(
+        list(id = ns("viewer_tabs"), selected = shiny::isolate(input$viewer_tabs)),
+        tabs
+      ))
+    })
+
+    output$dataset_select_ui <- shiny::renderUI({
+      ds <- datasets()
+      if (!length(ds)) return(NULL)
+      choices <- stats::setNames(names(ds), vapply(names(ds), function(n) {
+        paste0(n, " (", class(ds[[n]])[1], ")")
+      }, character(1)))
+      shiny::selectInput(
+        ns("dataset"), label = NULL, choices = choices,
+        selected = shiny::isolate(input$dataset), width = "100%"
       )
     })
 
@@ -329,86 +374,248 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
       tbl
     })
 
-    # ---- file selection -> Import Manager ----------------------------------
-    shiny::observeEvent(input$file, {
-      f <- input$file
-      parsed <- tryCatch(iphra_read_import_file(f$datapath, f$name), error = function(e) e)
-      if (inherits(parsed, "error") || !length(parsed)) {
-        shiny::showNotification(
-          paste(tx("Could not read the file:"), f$name,
-                if (inherits(parsed, "error")) conditionMessage(parsed)
-                else tx("No data sheets found.")),
-          type = "error", duration = 10
-        )
-        return()
-      }
-      pending(list(file = f$name, sheets = parsed))
-      go_to_import()
-      shiny::showModal(import_manager_modal(f$name, parsed))
+    # ---- Imported Tool Viewer ----------------------------------------------
+    output$tool_select_ui <- shiny::renderUI({
+      tl <- tools_imported()
+      if (!length(tl)) return(NULL)
+      shiny::selectInput(
+        ns("tool_pick"), label = NULL, choices = names(tl),
+        selected = shiny::isolate(input$tool_pick), width = "100%"
+      )
     })
 
-    import_manager_modal <- function(file, sheets) {
-      type_choices <- c(
-        stats::setNames("skip", tx("Do not import")),
-        stats::setNames(names(types), vapply(types, function(t) tx(t$label), character(1)))
+    output$tool_sheet_ui <- shiny::renderUI({
+      shiny::selectInput(
+        ns("tool_sheet"), label = NULL, width = "100%",
+        choices = stats::setNames(c("survey", "choices", "settings"),
+                                  c(tx("Survey"), tx("Choices"), tx("Settings"))),
+        selected = shiny::isolate(input$tool_sheet) %||% "survey"
       )
-      guesses <- vapply(names(sheets), iphra_guess_type, character(1), n_sheets = length(sheets))
-      for (t in "household") {
-        dup <- which(guesses == t)
-        if (length(dup) > 1L) guesses[dup[-1L]] <- "skip"
+    })
+
+    tool_frame <- shiny::reactive({
+      tl <- tools_imported()
+      nm <- input$tool_pick
+      shiny::req(nm, nm %in% names(tl), input$tool_sheet)
+      df <- iphra_tool_field(tl[[nm]]$tool, input$tool_sheet)
+      shiny::req(is.data.frame(df), ncol(df) > 0)
+      df <- as.data.frame(df)
+      fixed <- 0L
+      if ("name" %in% names(df)) {
+        df <- df[, c("name", setdiff(names(df), "name")), drop = FALSE]
+        fixed <- 1L
       }
-      rows <- lapply(seq_along(sheets), function(i) {
-        df <- sheets[[i]]
-        cols <- names(df)
-        guess <- guesses[[i]]
+      attr(df, "fixed") <- fixed
+      df
+    })
+
+    output$tool_filters <- shiny::renderUI({
+      cols <- names(tool_frame())
+      shiny::div(
+        style = "display:flex; gap:12px; flex-wrap:wrap;",
+        shiny::div(
+          style = "min-width:240px; flex:1;",
+          shiny::textInput(ns("tool_col_search"), label = NULL, width = "100%",
+                           value = shiny::isolate(input$tool_col_search) %||% "",
+                           placeholder = tx("Search columns..."))
+        ),
+        shiny::div(
+          style = "min-width:200px;",
+          shiny::selectInput(
+            ns("tool_filter_col"), label = NULL, width = "100%",
+            choices = c(stats::setNames("", tx("Filter rows by column...")), cols),
+            selected = shiny::isolate(input$tool_filter_col)
+          )
+        ),
+        shiny::div(
+          style = "min-width:240px; flex:1;",
+          shiny::textInput(ns("tool_filter_val"), label = NULL, width = "100%",
+                           value = shiny::isolate(input$tool_filter_val) %||% "",
+                           placeholder = tx("Value contains..."))
+        )
+      )
+    })
+
+    tool_view_frame <- shiny::reactive({
+      df <- tool_frame()
+      fc <- input$tool_filter_col %||% ""
+      fv <- trimws(input$tool_filter_val %||% "")
+      if (nzchar(fc) && nzchar(fv) && fc %in% names(df)) {
+        hit <- grepl(tolower(fv), tolower(as.character(df[[fc]])), fixed = TRUE)
+        df <- df[which(hit), , drop = FALSE]
+      }
+      q <- tolower(trimws(input$tool_col_search %||% ""))
+      if (nzchar(q)) df <- df[, grepl(q, tolower(names(df)), fixed = TRUE) | names(df) == "name", drop = FALSE]
+      df
+    })
+
+    output$tool_info <- shiny::renderText({
+      df <- tool_view_frame()
+      paste0(format(nrow(df), big.mark = ","), " ", tx("rows"), " \u00d7 ", ncol(df), " ", tx("columns"))
+    })
+
+    output$tool_table <- rhandsontable::renderRHandsontable({
+      df <- tool_view_frame()
+      shiny::req(ncol(df) > 0)
+      fixed <- if (identical(names(df)[1], "name")) 1L else 0L
+      df <- iphra_display_frame(utils::head(df, max_rows))
+      tbl <- rhandsontable::rhandsontable(
+        df, readOnly = TRUE, height = 520, rowHeaders = NULL,
+        highlightRow = TRUE, highlightCol = TRUE, stretchH = "none"
+      ) |>
+        rhandsontable::hot_cols(manualColumnResize = TRUE, fixedColumnsLeft = fixed)
+      tbl$x$columnSorting <- list(indicator = TRUE, headerAction = TRUE, sortEmptyCells = TRUE)
+      tbl$x$sortIndicator <- TRUE
+      tbl
+    })
+
+    # ---- Import Datasets modal: one group per tool, one slot per dataset ------
+    slots <- iphra_dataset_slots()
+    ds_parsed <- shiny::reactiveValues()
+
+    shiny::observeEvent(input$open_import, {
+      for (s in slots) ds_parsed[[s$key]] <- NULL
+      go_to_import()
+      shiny::showModal(import_manager_modal())
+    })
+
+    hh_group <- "tool_household_iphra_v2"
+    src_key <- function(sl) if (identical(sl$group, hh_group)) "household" else sl$key
+    has_file <- function(sl) !identical(sl$group, hh_group) || identical(sl$key, "household")
+
+    for (s in slots) local({
+      sl <- s
+      key <- sl$key
+      skey <- src_key(sl)
+      none <- "__none__"
+
+      if (has_file(sl)) shiny::observeEvent(input[[paste0("dfile_", key)]], {
+        f <- input[[paste0("dfile_", key)]]
+        parsed <- tryCatch(iphra_read_import_file(f$datapath[1], f$name[1]), error = function(e) e)
+        if (inherits(parsed, "error") || !length(parsed)) {
+          ds_parsed[[key]] <- NULL
+          shiny::showNotification(
+            paste(tx("Could not read the file:"), f$name[1],
+                  if (inherits(parsed, "error")) conditionMessage(parsed)
+                  else tx("No data sheets found.")),
+            type = "error", duration = 10
+          )
+          return()
+        }
+        ds_parsed[[key]] <- list(file = f$name[1], sheets = parsed)
+      })
+
+      output[[paste0("dsel_", key)]] <- shiny::renderUI({
+        p <- ds_parsed[[skey]]
+        if (is.null(p)) {
+          return(shiny::span(class = "text-muted", style = "grid-column: span 2;",
+                             if (identical(skey, key)) tx("Select a file to choose its sheet.")
+                             else tx("Load the Household data file first.")))
+        }
+        sheet_names <- names(p$sheets)
+        hit <- if (nzchar(sl$pattern)) sheet_names[grepl(sl$pattern, tolower(sheet_names))] else character(0)
+        linked <- !identical(skey, key) || identical(key, "household")
+        guess <- if (length(hit)) hit[1] else if (linked && !identical(key, "household")) NULL else sheet_names[1]
+        choices <- stats::setNames(sheet_names, sheet_names)
+        if (!identical(key, "household") && identical(skey, "household")) {
+          choices <- c(stats::setNames(none, tx("(skip)")), choices)
+        }
+        shiny::tagList(
+          shiny::textInput(
+            ns(paste0("dname_", key)), NULL, width = "100%", placeholder = tx("Dataset name"),
+            value = if (is.null(guess)) "" else if (identical(skey, key) && length(sheet_names) == 1L)
+              tools::file_path_sans_ext(p$file) else guess
+          ),
+          shiny::selectInput(
+            ns(paste0("dsheet_", key)), NULL, choices,
+            selected = guess %||% none, width = "100%"
+          )
+        )
+      })
+
+      output[[paste0("dcols_", key)]] <- shiny::renderUI({
+        p <- ds_parsed[[skey]]
+        sh <- input[[paste0("dsheet_", key)]]
+        if (is.null(p) || is.null(sh) || !sh %in% names(p$sheets)) return(NULL)
+        cols <- names(p$sheets[[sh]])
         uuid_guess <- iphra_guess_column(cols, c("uuid", "_uuid", "person_id", "individual_id",
                                                  "instanceID", "_id", "hhid", "hh_id", "id"))
         hh_guess <- iphra_guess_column(cols, c("hh_uuid", "_parent_index", "parent_uuid",
                                                "_submission__uuid", "hhid", "hh_id"))
-        shiny::tags$tr(
-          shiny::tags$td(
-            shiny::strong(names(sheets)[i]),
-            shiny::tags$br(),
-            shiny::span(class = "text-muted",
-                        paste0(format(nrow(df), big.mark = ","), " ", tx("rows"), " \u00d7 ",
-                               ncol(df), " ", tx("columns")))
-          ),
-          shiny::tags$td(shiny::selectInput(ns(paste0("type_", i)), NULL, type_choices,
-                                            selected = guess, width = "100%")),
-          shiny::tags$td(shiny::textInput(
-            ns(paste0("name_", i)), NULL, width = "100%",
-            value = if (length(sheets) == 1L) tools::file_path_sans_ext(file) else names(sheets)[i]
-          )),
-          shiny::tags$td(shiny::selectInput(
-            ns(paste0("uuid_", i)), NULL, width = "100%",
+        shiny::tagList(
+          shiny::selectInput(
+            ns(paste0("duuid_", key)), NULL, width = "100%",
             choices = c(stats::setNames("__generate__", tx("(generate row IDs)")), cols),
             selected = uuid_guess %||% "__generate__"
-          )),
-          shiny::tags$td(shiny::conditionalPanel(
-            condition = sprintf("input.type_%d != 'skip' && input.type_%d != 'household'", i, i),
-            ns = ns,
-            shiny::selectInput(
-              ns(paste0("hh_", i)), NULL, width = "100%",
-              choices = c(stats::setNames("__none__", tx("(none)")), cols),
-              selected = hh_guess %||% "__none__"
-            )
-          ))
+          ),
+          if (isTRUE(sl$hh)) shiny::selectInput(
+            ns(paste0("dhh_", key)), NULL, width = "100%",
+            choices = c(stats::setNames(none, tx("(none)")), cols),
+            selected = hh_guess %||% none
+          )
         )
       })
+    })
+
+    import_manager_modal <- function() {
+      contents <- function(id) shiny::uiOutput(
+        ns(id), container = function(...) shiny::div(style = "display:contents;", ...)
+      )
+      head <- shiny::div(
+        class = "iphra-ds-grid iphra-ds-head",
+        shiny::span(tx("Data type")), shiny::span(tx("File")),
+        shiny::span(tx("Dataset name")), shiny::span(tx("Sheet")),
+        shiny::span(tx("Unique ID column")), shiny::span(tx("Household identifier"))
+      )
+      make_row <- function(s) {
+        shiny::div(
+          class = "iphra-ds-grid iphra-ds-row",
+          shiny::span(class = "iphra-ds-label", tx(s$label)),
+          if (has_file(s)) shiny::fileInput(
+            ns(paste0("dfile_", s$key)), label = NULL, width = "100%",
+            buttonLabel = tx("Browse..."), placeholder = tx("No file"),
+            accept = c(".xlsx", ".xls", ".xlsm", ".csv", ".txt")
+          ) else shiny::span(class = "text-muted", style = "font-size:11px;", tx("Sheet of Household file")),
+          contents(paste0("dsel_", s$key)),
+          contents(paste0("dcols_", s$key))
+        )
+      }
+      hh_rows <- lapply(Filter(function(s) identical(s$group, hh_group), slots), make_row)
+      other_groups <- lapply(Filter(function(d) !identical(d$code, "household"), iphra_tool_definitions()),
+        function(d) {
+          mine <- Filter(function(s) identical(s$group, d$name), slots)
+          shiny::div(class = "iphra-ds-group",
+                     shiny::div(class = "iphra-ds-title", tx(d$label)),
+                     lapply(mine, make_row))
+        })
+      tabs <- shiny::tabsetPanel(
+        id = ns("import_tabs"),
+        shiny::tabPanel(tx("Household data"), shiny::div(style = "padding-top:6px;", head, hh_rows)),
+        shiny::tabPanel(tx("Other tools"), shiny::div(style = "padding-top:6px;", head, other_groups))
+      )
+      css <- shiny::tags$style(shiny::HTML("
+        .modal-dialog:has(.iphra-ds-modal){width:1250px;max-width:96%;}
+        .iphra-ds-modal .iphra-ds-grid{display:grid;align-items:center;column-gap:8px;
+          grid-template-columns:150px 1.1fr 1fr 1fr 1fr 1fr;}
+        .iphra-ds-modal .form-group{margin:0 !important;}
+        .iphra-ds-modal .iphra-ds-row{padding:2px 0;border-bottom:1px solid #f0f0f0;}
+        .iphra-ds-modal .iphra-ds-label{font-weight:600;font-size:12px;}
+        .iphra-ds-modal .iphra-ds-head{font-size:11px;color:#777;font-weight:600;}
+        .iphra-ds-modal .iphra-ds-title{font-weight:700;margin:8px 0 2px;border-bottom:2px solid #ddd;}
+        .iphra-ds-modal .shiny-input-container .input-group{flex-wrap:nowrap;}
+        .iphra-ds-modal .progress{height:3px;margin:0;}
+        .iphra-ds-modal .form-control,.iphra-ds-modal .btn{height:28px;padding:2px 8px;font-size:12px;}
+        .iphra-ds-modal .selectize-input{min-height:28px;padding:4px 8px;}
+      "))
 
       shiny::modalDialog(
-        title = paste(tx("Import Manager"), "-", file),
+        title = tx("Import Dataset(s)"),
         size = "l", easyClose = FALSE,
-        shiny::p(class = "text-muted",
-                 tx("Choose the type of dataset each sheet should be imported as. Sheets set to 'Do not import' are ignored.")),
-        shiny::tags$table(
-          class = "table table-condensed phr-import-table",
-          shiny::tags$thead(shiny::tags$tr(
-            shiny::tags$th(tx("Sheet")), shiny::tags$th(tx("Dataset type")),
-            shiny::tags$th(tx("Dataset name")), shiny::tags$th(tx("Unique ID column")),
-            shiny::tags$th(tx("Household link column"))
-          )),
-          shiny::tags$tbody(rows)
+        shiny::div(
+          class = "iphra-ds-modal", css,
+          shiny::p(class = "text-muted", style = "margin:0 0 4px;",
+                   tx("Household datasets are sheets of one Excel file: load it, then assign a sheet to each dataset type. Rows without a file or sheet are ignored.")),
+          tabs
         ),
         footer = shiny::tagList(
           shiny::modalButton(tx("Cancel")),
@@ -418,29 +625,21 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
     }
 
     # ---- build Data objects and store them in the session -------------------
-    shiny::observeEvent(input$confirm_import, {
-      p <- pending()
-      shiny::req(p)
+    run_import <- function() {
       existing <- shiny::isolate(datasets())
       added <- character(0)
       problems <- character(0)
+      none <- function(x) is.null(x) || identical(x, "__none__")
 
-      sel <- vapply(seq_along(p$sheets), function(i) input[[paste0("type_", i)]] %||% "skip", character(1))
-      if (sum(sel == "household") > 1L) {
-        shiny::showNotification(
-          tx("Only one sheet can be imported as Household data."),
-          type = "error", duration = 10
-        )
-        return()
-      }
       new_objs <- list()
-      for (i in seq_along(p$sheets)) {
-        type <- sel[i]
-        if (type == "skip") next
-        spec <- types[[type]]
-        df <- p$sheets[[i]]
-        nm <- trimws(input[[paste0("name_", i)]] %||% "")
-        if (!nzchar(nm)) nm <- names(p$sheets)[i]
+      for (sl in slots) {
+        fl <- ds_parsed[[src_key(sl)]]
+        if (is.null(fl)) next
+        sheet <- input[[paste0("dsheet_", sl$key)]]
+        if (none(sheet) || !sheet %in% names(fl$sheets)) next
+        df <- fl$sheets[[sheet]]
+        nm <- trimws(input[[paste0("dname_", sl$key)]] %||% "")
+        if (!nzchar(nm)) nm <- sheet
         base <- nm
         k <- 1L
         while (nm %in% c(names(existing), added)) {
@@ -448,15 +647,15 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
           nm <- paste0(base, " (", k, ")")
         }
 
-        uuid_col <- input[[paste0("uuid_", i)]] %||% "__generate__"
+        uuid_col <- input[[paste0("duuid_", sl$key)]] %||% "__generate__"
         if (identical(uuid_col, "__generate__")) {
           uuid_col <- if ("uuid" %in% names(df)) "row_uuid" else "uuid"
           df[[uuid_col]] <- as.character(seq_len(nrow(df)))
         }
-        gen <- getExportedValue("phr", spec$class)
+        gen <- iphra_phr_class(sl$class)
         args <- list(data = df, dataset_name = nm, uuid = uuid_col)
-        hh_col <- input[[paste0("hh_", i)]]
-        if (isTRUE(spec$hh) && !is.null(hh_col) && !identical(hh_col, "__none__")) {
+        hh_col <- input[[paste0("dhh_", sl$key)]]
+        if (isTRUE(sl$hh) && !is.null(hh_col) && !identical(hh_col, "__none__")) {
           args$hh_uuid <- hh_col
         }
 
@@ -476,7 +675,7 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
           problems <- c(problems, paste0(nm, " (", tx("Diagnose"), "): ", conditionMessage(diag_res)))
         }
         existing[[nm]] <- obj
-        new_objs[[nm]] <- list(type = type, obj = obj)
+        new_objs[[nm]] <- list(type = sl$key, obj = obj)
         added <- c(added, nm)
       }
 
@@ -493,94 +692,96 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
           paste(tx("Imported:"), paste(added, collapse = ", ")), type = "message"
         )
         if (length(existing)) shiny::updateSelectInput(session, "dataset", selected = utils::tail(names(existing), 1))
-        pending(NULL)
         shiny::removeModal()
       } else if (!length(problems)) {
         shiny::showNotification(tx("No sheets were selected for import."), type = "warning")
       }
-    })
+    }
 
-    # ---- data collection tool (XLSFORM) import ---------------------------------
+    # Any unexpected failure stops the import; phr_try logs it to the session
+    # change log (via the phrutils sink) and notifies the user, instead of
+    # crashing the app.
+    shiny::observeEvent(input$confirm_import, {
+      phrutils::phr_try(
+        run_import(),
+        on_error = "warn",
+        origin = "Data Import: confirm_import",
+        hint = tx("Check the selected files, sheets and ID columns, then try again.")
+      )
+    })
     tool_defs <- iphra_tool_definitions()
 
-    guess_tool_type <- function(file) {
-      nm <- tolower(tools::file_path_sans_ext(file))
-      keys <- vapply(tool_defs, function(t) sub("_iphra_v[0-9]+$", "", t$name), "")
-      hit <- which(vapply(keys, function(k) grepl(k, nm, fixed = TRUE), logical(1)))
-      if (length(hit)) tool_defs[[hit[1]]]$name else "skip"
+    guess_role <- function(sheets, role) {
+      hit <- names(sheets)[tolower(trimws(names(sheets))) == role]
+      if (length(hit)) hit[1] else "__none__"
     }
 
-    guess_role <- function(sheet) {
-      nm <- tolower(trimws(sheet))
-      if (nm %in% c("survey", "choices", "settings")) nm else "skip"
-    }
+    tool_parsed <- shiny::reactiveValues()
 
-    shiny::observeEvent(input$tool_files, {
-      f <- input$tool_files
-      files <- list()
-      for (i in seq_len(nrow(f))) {
-        parsed <- tryCatch(iphra_read_import_file(f$datapath[i], f$name[i]), error = function(e) e)
+    shiny::observeEvent(input$open_tool_import, {
+      for (d in tool_defs) tool_parsed[[d$name]] <- NULL
+      go_to_import()
+      shiny::showModal(tool_import_modal())
+    })
+
+    # One file picker + sheet mapping per tool type.
+    for (d in tool_defs) local({
+      role <- d$name
+      file_id <- paste0("tfile_", role)
+
+      shiny::observeEvent(input[[file_id]], {
+        f <- input[[file_id]]
+        parsed <- tryCatch(iphra_read_import_file(f$datapath[1], f$name[1]), error = function(e) e)
         if (inherits(parsed, "error") || !length(parsed)) {
+          tool_parsed[[role]] <- NULL
           shiny::showNotification(
-            paste(tx("Could not read the file:"), f$name[i],
+            paste(tx("Could not read the file:"), f$name[1],
                   if (inherits(parsed, "error")) conditionMessage(parsed)
                   else tx("No data sheets found.")),
             type = "error", duration = 10
           )
-          next
+          return()
         }
-        files[[length(files) + 1L]] <- list(file = f$name[i], sheets = parsed)
-      }
-      if (!length(files)) return()
-      pending_tools(files)
-      go_to_import()
-      shiny::showModal(tool_import_modal(files))
+        tool_parsed[[role]] <- list(file = f$name[1], sheets = parsed)
+      })
+
+      output[[paste0("tsheets_", role)]] <- shiny::renderUI({
+        p <- tool_parsed[[role]]
+        if (is.null(p)) {
+          return(shiny::span(class = "text-muted", tx("Select a file to choose its sheets.")))
+        }
+        sheet_choices <- c(stats::setNames("__none__", tx("(none)")),
+                           stats::setNames(names(p$sheets), names(p$sheets)))
+        pick <- function(kind, label) {
+          shiny::column(3, shiny::selectInput(
+            ns(paste0("t", kind, "_", role)), label, sheet_choices,
+            selected = guess_role(p$sheets, kind), width = "100%"
+          ))
+        }
+        shiny::fluidRow(
+          pick("survey", tx("Survey sheet")),
+          shiny::column(3, shiny::textInput(
+            ns(paste0("tname_", role)), tx("Tool name"), width = "100%",
+            value = tools::file_path_sans_ext(p$file)
+          )),
+          pick("choices", tx("Choices sheet")),
+          pick("settings", tx("Settings sheet (optional)"))
+        )
+      })
     })
 
-    tool_import_modal <- function(files) {
-      # Built here (not at module setup) because tx() reads the reactive lang_r().
-      tool_type_choices <- c(
-        stats::setNames("skip", tx("Do not import")),
-        stats::setNames(vapply(tool_defs, `[[`, "", "name"),
-                        vapply(tool_defs, function(t) tx(t$label), ""))
-      )
-      role_choices <- c(
-        stats::setNames("skip", tx("Do not import")),
-        stats::setNames(c("survey", "choices", "settings"),
-                        c(tx("Survey sheet"), tx("Choices sheet"), tx("Settings sheet")))
-      )
-      blocks <- lapply(seq_along(files), function(i) {
-        fl <- files[[i]]
-        sheet_rows <- lapply(seq_along(fl$sheets), function(j) {
-          df <- fl$sheets[[j]]
-          shiny::tags$tr(
-            shiny::tags$td(
-              shiny::strong(names(fl$sheets)[j]), shiny::tags$br(),
-              shiny::span(class = "text-muted",
-                          paste0(format(nrow(df), big.mark = ","), " ", tx("rows"), " \u00d7 ",
-                                 ncol(df), " ", tx("columns")))
-            ),
-            shiny::tags$td(shiny::selectInput(
-              ns(paste0("trole_", i, "_", j)), NULL, role_choices,
-              selected = guess_role(names(fl$sheets)[j]), width = "100%"
-            ))
-          )
-        })
+    tool_import_modal <- function() {
+      blocks <- lapply(tool_defs, function(d) {
         shiny::div(
-          style = "margin-bottom:18px;",
+          style = "border-bottom:1px solid #e5e5e5; padding-bottom:6px; margin-bottom:10px;",
+          shiny::h5(shiny::strong(tx(d$label))),
           shiny::fluidRow(
-            shiny::column(6, shiny::h5(shiny::strong(fl$file))),
-            shiny::column(6, shiny::selectInput(
-              ns(paste0("ttype_", i)), tx("Tool type"), tool_type_choices,
-              selected = guess_tool_type(fl$file), width = "100%"
-            ))
-          ),
-          shiny::tags$table(
-            class = "table table-condensed phr-import-table",
-            shiny::tags$thead(shiny::tags$tr(
-              shiny::tags$th(tx("Sheet")), shiny::tags$th(tx("Sheet role"))
+            shiny::column(5, shiny::fileInput(
+              ns(paste0("tfile_", d$name)), label = NULL, width = "100%",
+              buttonLabel = tx("Browse..."), placeholder = tx("No file selected"),
+              accept = c(".xlsx", ".xls", ".xlsm")
             )),
-            shiny::tags$tbody(sheet_rows)
+            shiny::column(7, shiny::uiOutput(ns(paste0("tsheets_", d$name))))
           )
         )
       })
@@ -589,7 +790,7 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
         title = tx("Import Data Collection Tool(s)"),
         size = "l", easyClose = FALSE,
         shiny::p(class = "text-muted",
-                 tx("For each file, choose the type of tool and the role of each sheet. Each tool needs one survey sheet and one choices sheet; the settings sheet is optional. Files set to 'Do not import' are ignored.")),
+                 tx("For each tool type you want to import, select its Excel file, then choose the sheets holding the survey, choices and (optionally) settings. Tool types without a file are ignored.")),
         blocks,
         footer = shiny::tagList(
           shiny::modalButton(tx("Cancel")),
@@ -599,38 +800,43 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
     }
 
     shiny::observeEvent(input$confirm_tool_import, {
-      files <- pending_tools()
-      shiny::req(files)
       existing <- shiny::isolate(tools_imported())
       added <- character(0)
       problems <- character(0)
       last_tool <- NULL
+      none <- function(x) is.null(x) || identical(x, "__none__")
 
-      for (i in seq_along(files)) {
-        fl <- files[[i]]
-        type <- input[[paste0("ttype_", i)]] %||% "skip"
-        if (identical(type, "skip")) next
-        roles <- vapply(seq_along(fl$sheets),
-                        function(j) input[[paste0("trole_", i, "_", j)]] %||% "skip", "")
-        if (sum(roles == "survey") != 1L || sum(roles == "choices") != 1L || sum(roles == "settings") > 1L) {
+      for (d in tool_defs) {
+        type <- d$name
+        fl <- tool_parsed[[type]]
+        if (is.null(fl)) next
+        s_sv <- input[[paste0("tsurvey_", type)]]
+        s_ch <- input[[paste0("tchoices_", type)]]
+        s_st <- input[[paste0("tsettings_", type)]]
+        picked <- c(s_sv, s_ch, s_st)
+        if (none(s_sv) || none(s_ch) || anyDuplicated(picked[!vapply(picked, none, logical(1))])) {
           problems <- c(problems, paste0(
-            fl$file, ": ", tx("assign exactly one survey sheet, one choices sheet and at most one settings sheet.")
+            tx(d$label), ": ", tx("assign a different sheet to survey and choices (settings is optional).")
           ))
           next
         }
-        settings <- if ("settings" %in% roles) fl$sheets[[which(roles == "settings")]] else NULL
-        tool_name <- tools::file_path_sans_ext(fl$file)
+        settings <- if (none(s_st)) NULL else fl$sheets[[s_st]]
+        tool_name <- trimws(input[[paste0("tname_", type)]] %||% "")
+        if (!nzchar(tool_name)) tool_name <- tools::file_path_sans_ext(fl$file)
         tool <- tryCatch(
           phr::Tool$new(name = tool_name,
-                        survey = fl$sheets[[which(roles == "survey")]],
-                        choices = fl$sheets[[which(roles == "choices")]],
+                        survey = fl$sheets[[s_sv]],
+                        choices = fl$sheets[[s_ch]],
                         settings = settings),
           error = function(e) e
         )
         if (inherits(tool, "error")) {
-          problems <- c(problems, paste0(fl$file, ": ", conditionMessage(tool)))
+          problems <- c(problems, paste0(tx(d$label), ": ", conditionMessage(tool)))
           next
         }
+        # Re-importing a tool type replaces the previous version.
+        old <- vapply(existing, function(e) identical(e$tool_type, type), logical(1))
+        existing <- existing[!old]
         nm <- tool_name
         k <- 1L
         while (nm %in% c(names(existing), added)) {
@@ -652,7 +858,6 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
         shiny::showNotification(
           paste(tx("Imported:"), paste(added, collapse = ", ")), type = "message"
         )
-        pending_tools(NULL)
         shiny::removeModal()
       } else if (!length(problems)) {
         shiny::showNotification(tx("No tools were selected for import."), type = "warning")

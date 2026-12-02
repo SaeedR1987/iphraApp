@@ -83,15 +83,6 @@ iphra_flatten_items <- function(x, path = character()) {
   out
 }
 
-iphra_item_choices <- function(items) {
-  keys <- names(items)
-  if (length(items) == 0L || is.null(keys)) return(character(0))
-  labels <- vapply(keys, function(k) {
-    gsub("/", " \u203a ", tools::toTitleCase(gsub("_", " ", k)), fixed = TRUE)
-  }, character(1))
-  stats::setNames(keys, labels)
-}
-
 # Render a data frame or flextable as scrollable read-only HTML
 iphra_table_html <- function(x) {
   if (is.data.frame(x)) x <- flextable::flextable(utils::head(iphra_display_frame(as.data.frame(x)), 2000L))
@@ -335,45 +326,47 @@ mod_data_quality_server <- function(id, lang_r = function() "en") {
       if (is.null(nm) || !nzchar(nm) || is.null(an[[nm]])) NULL else an[[nm]]
     })
 
-    viz_items <- shiny::reactive({
+    viz_nav <- shiny::reactive({
       an <- current_an(); shiny::req(an)
-      Filter(function(x) inherits(x, "ggplot"), iphra_flatten_items(an$visualizations))
+      iphra_nested_nav(ns, "qc_viz", an$visualizations, input)
     })
-    tbl_items <- shiny::reactive({
+    tbl_nav <- shiny::reactive({
       an <- current_an(); shiny::req(an)
-      items <- iphra_flatten_items(an$tables)
-      plaus <- items[grepl("plausibility", names(items), fixed = TRUE)]
-      if (length(plaus)) plaus else items
+      tbls <- an$tables
+      if (is.list(tbls) && !is.null(names(tbls))) {
+        plaus <- tbls[grepl("plausibility", names(tbls), fixed = TRUE)]
+        if (length(plaus)) tbls <- plaus
+      }
+      iphra_nested_nav(ns, "qc_tbl", tbls, input)
     })
+    is_empty <- function(x) is.null(x) || (is.list(x) && !is.data.frame(x) && !length(x))
+    plot_classes <- c("ggplot", "gg", "gtable", "grob", "recordedplot")
 
     output$viz_select <- shiny::renderUI({
-      items <- viz_items()
-      if (length(items) == 0L) {
+      nv <- viz_nav()
+      if (is_empty(nv$leaf)) {
         return(shiny::div(class = "text-muted", tx("No visualizations available.")))
       }
-      shiny::selectInput(ns("viz_choice"), tx("Visualization"),
-                         choices = iphra_item_choices(items), width = "100%")
+      nv$ui
     })
     output$viz_plot <- shiny::renderPlot({
-      items <- viz_items()
-      k <- input$viz_choice
-      shiny::req(k, items[[k]])
-      items[[k]]
+      leaf <- viz_nav()$leaf
+      shiny::req(inherits(leaf, plot_classes))
+      print(leaf)
     })
 
     output$tbl_select <- shiny::renderUI({
-      items <- tbl_items()
-      if (length(items) == 0L) {
+      nv <- tbl_nav()
+      if (is_empty(nv$leaf)) {
         return(shiny::div(class = "text-muted", tx("No tables available.")))
       }
-      shiny::selectInput(ns("tbl_choice"), tx("Plausibility table"),
-                         choices = iphra_item_choices(items), width = "100%")
+      nv$ui
     })
     output$tbl_view <- shiny::renderUI({
-      items <- tbl_items()
-      k <- input$tbl_choice
-      shiny::req(k, items[[k]])
-      iphra_table_html(items[[k]])
+      leaf <- tbl_nav()$leaf
+      if (is_empty(leaf)) return(NULL)
+      if (is.data.frame(leaf) || inherits(leaf, "flextable")) iphra_table_html(leaf)
+      else iphra_print_leaf(leaf)
     })
   })
 }

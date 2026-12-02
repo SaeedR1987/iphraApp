@@ -61,7 +61,7 @@ app_server <- function(input, output, session) {
 
   # File Menu Observers
   observeEvent(input$new_project_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement new project creation
       showNotification(phrutils::phr_txt("New Project functionality coming soon"), type = "message")
       iphra_message("New Project button clicked (placeholder)", origin = "File Menu")
@@ -139,7 +139,7 @@ app_server <- function(input, output, session) {
   # without prompting. Otherwise we open the shinyFiles save dialog exactly
   # as "Save Project As..." would, so the user can pick a destination.
   observeEvent(input$save_project_btn, {
-    iphra_try({
+    phrutils::phr_try({
       current_path <- shiny::isolate(session$userData$project$path)
 
       is_writable_dir <- function(p) {
@@ -177,7 +177,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$import_data_type, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement data import dialogs
       showNotification(paste(phrutils::phr_txt("Import"), input$import_data_type, phrutils::phr_txt("functionality coming soon")), type = "message")
       iphra_message(paste("Import data type:", input$import_data_type, "(placeholder)"), origin = "File Menu")
@@ -185,7 +185,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$project_properties_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement project properties dialog
       showNotification(phrutils::phr_txt("Project Properties functionality coming soon"), type = "message")
       iphra_message("Project Properties button clicked (placeholder)", origin = "File Menu")
@@ -193,7 +193,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$exit_app_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement exit confirmation
       showNotification(phrutils::phr_txt("Exit functionality coming soon - close browser tab to exit"), type = "message")
       iphra_message("Exit button clicked (placeholder)", origin = "File Menu")
@@ -202,7 +202,7 @@ app_server <- function(input, output, session) {
 
   # Edit Menu Observers
   observeEvent(input$undo_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement undo functionality
       showNotification(phrutils::phr_txt("Undo functionality coming soon"), type = "message")
       iphra_message("Undo button clicked (placeholder)", origin = "Edit Menu")
@@ -210,7 +210,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$redo_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement redo functionality
       showNotification(phrutils::phr_txt("Redo functionality coming soon"), type = "message")
       iphra_message("Redo button clicked (placeholder)", origin = "Edit Menu")
@@ -218,7 +218,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$find_replace_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement find and replace dialog
       showNotification(phrutils::phr_txt("Find and Replace functionality coming soon"), type = "message")
       iphra_message("Find and Replace button clicked (placeholder)", origin = "Edit Menu")
@@ -226,7 +226,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$clear_all_data_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement clear all data with confirmation
       showNotification(phrutils::phr_txt("Clear All Data functionality coming soon"), type = "warning")
       iphra_message("Clear All Data button clicked (placeholder)", origin = "Edit Menu")
@@ -234,7 +234,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$preferences_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement preferences dialog
       showNotification(phrutils::phr_txt("Preferences functionality coming soon"), type = "message")
       iphra_message("Preferences button clicked (placeholder)", origin = "Edit Menu")
@@ -242,7 +242,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$debug_toggle, {
-    iphra_try({
+    phrutils::phr_try({
       showModal(mod_log_viewer_ui("log_viewer"))
       iphra_message("Debug Console opened", origin = "File Menu")
     }, on_error = "warn", origin = "File Menu: Debug Console")
@@ -251,7 +251,7 @@ app_server <- function(input, output, session) {
 
   # View Menu Observers
   observeEvent(input$toggle_sidebar_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement sidebar toggle
       showNotification(phrutils::phr_txt("Toggle Sidebar functionality coming soon"), type = "message")
       iphra_message("Toggle Sidebar button clicked (placeholder)", origin = "View Menu")
@@ -259,7 +259,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$toggle_status_bar_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement status bar toggle
       showNotification(phrutils::phr_txt("Toggle Status Bar functionality coming soon"), type = "message")
       iphra_message("Toggle Status Bar button clicked (placeholder)", origin = "View Menu")
@@ -267,7 +267,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$theme_select, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement theme switching
       theme <- input$theme_select
       showNotification(paste(phrutils::phr_txt("Theme:"), theme, phrutils::phr_txt("(coming soon)")), type = "message")
@@ -277,7 +277,7 @@ app_server <- function(input, output, session) {
 
   # Export Menu Observers
   observeEvent(input$export_doc, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement document export
       doc_type <- input$export_doc
       showNotification(paste(phrutils::phr_txt("Export"), doc_type, phrutils::phr_txt("coming soon")), type = "message")
@@ -286,7 +286,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$export_data, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement data export
       data_type <- input$export_data
       showNotification(paste(phrutils::phr_txt("Export"), data_type, phrutils::phr_txt("data coming soon")), type = "message")
@@ -295,7 +295,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$export_analysis, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement analysis export
       analysis_type <- input$export_analysis
       showNotification(paste(phrutils::phr_txt("Export"), analysis_type, phrutils::phr_txt("analysis coming soon")), type = "message")
@@ -304,7 +304,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$export_ppt, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement PPT export
       showNotification(phrutils::phr_txt("PowerPoint export coming soon"), type = "message")
       iphra_message("Export PPT button clicked (placeholder)", origin = "Export Menu")
@@ -312,7 +312,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$export_all_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement export all
       showNotification(phrutils::phr_txt("Export All functionality coming soon"), type = "message")
       iphra_message("Export All button clicked (placeholder)", origin = "Export Menu")
@@ -320,7 +320,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$export_format, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement export format selection
       format <- input$export_format
       showNotification(paste(phrutils::phr_txt("Export format set to:"), format), type = "message")
@@ -330,7 +330,7 @@ app_server <- function(input, output, session) {
 
   # Help Menu Observers
   observeEvent(input$documentation_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Open documentation
       showNotification(phrutils::phr_txt("Documentation coming soon"), type = "message")
       iphra_message("Documentation button clicked (placeholder)", origin = "Help Menu")
@@ -338,7 +338,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$tutorials_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Open tutorials
       showNotification(phrutils::phr_txt("Tutorials coming soon"), type = "message")
       iphra_message("Tutorials button clicked (placeholder)", origin = "Help Menu")
@@ -346,7 +346,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$keyboard_shortcuts_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Show keyboard shortcuts modal
       showNotification(phrutils::phr_txt("Keyboard Shortcuts coming soon"), type = "message")
       iphra_message("Keyboard Shortcuts button clicked (placeholder)", origin = "Help Menu")
@@ -354,7 +354,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$report_issue_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Open issue reporting dialog or link
       showNotification(phrutils::phr_txt("Report Issue functionality coming soon"), type = "message")
       iphra_message("Report Issue button clicked (placeholder)", origin = "Help Menu")
@@ -362,7 +362,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$check_updates_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Check for updates
       showNotification(phrutils::phr_txt("Check for Updates functionality coming soon"), type = "message")
       iphra_message("Check Updates button clicked (placeholder)", origin = "Help Menu")
@@ -370,7 +370,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$about_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # Show about dialog
       showModal(modalDialog(
         title = phrutils::phr_txt("About IPHRA"),
@@ -772,7 +772,7 @@ app_server <- function(input, output, session) {
   # writes the current session state to a `.iphra` file at that path via
   # iphra_save_project_file().
   observeEvent(input$save_project, {
-    iphra_try({
+    phrutils::phr_try({
       save_path <- shinyFiles::parseSavePath(
         volumes,
         input$save_project
@@ -815,7 +815,7 @@ app_server <- function(input, output, session) {
   # column pointing to the uploaded copy; iphra_load_project_file() reads
   # that copy and reinitializes the current session's serializable state.
   observeEvent(input$load_project_file, {
-    iphra_try({
+    phrutils::phr_try({
       req(input$load_project_file)
 
       iphra_message(

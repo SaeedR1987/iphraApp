@@ -20,8 +20,8 @@ mod_tools_preview_ui <- function(id) {
     shiny::selectInput(ns("tool"), "Tool to display", choices = character(0), width = "100%"),
     shiny::tabsetPanel(
       id = ns("preview_tabs"),
-      shiny::tabPanel("Survey", DT::DTOutput(ns("survey_tbl"))),
-      shiny::tabPanel("Choices", DT::DTOutput(ns("choices_tbl"))),
+      shiny::tabPanel("Survey", rhandsontable::rHandsontableOutput(ns("survey_tbl"))),
+      shiny::tabPanel("Choices", rhandsontable::rHandsontableOutput(ns("choices_tbl"))),
       shiny::tabPanel(
         "Settings",
         shiny::br(),
@@ -29,8 +29,8 @@ mod_tools_preview_ui <- function(id) {
         shiny::br(),
         shiny::actionButton(ns("settings_save"), "Save settings", class = "btn-primary btn-sm", icon = shiny::icon("save"))
       ),
-      shiny::tabPanel("Summary", shiny::tableOutput(ns("summary_tbl"))),
-      shiny::tabPanel("Issues", DT::DTOutput(ns("issues_tbl")))
+      shiny::tabPanel("Summary", rhandsontable::rHandsontableOutput(ns("summary_tbl"))),
+            shiny::tabPanel("Issues", rhandsontable::rHandsontableOutput(ns("issues_tbl")))
     )
   )
 }
@@ -74,14 +74,14 @@ mod_tools_preview_server <- function(id, active_tab = function() NULL) {
       role <- input$tool
       shiny::req(role, role %in% current_roles())
       p <- protocol_r()
-      tool <- tryCatch(p$get(field = "tools", role = role), error = function(e) NULL)
+      tool <- tryCatch(p$tools[[role]], error = function(e) NULL)
       if (is.null(tool)) tool <- tryCatch(p$tools[[role]], error = function(e) NULL)
       tool
     })
 
     sheet <- function(field) {
       tool <- tool_r()
-      df <- tryCatch(tool$get(field = field), error = function(e) NULL)
+      df <- iphra_tool_field(tool, field)
       if (!is.data.frame(df)) df <- data.frame()
       df
     }
@@ -90,17 +90,22 @@ mod_tools_preview_server <- function(id, active_tab = function() NULL) {
       if (nrow(df) == 0 && ncol(df) == 0) {
         df <- data.frame(Message = empty_msg)
       }
-      DT::datatable(
-        df,
-        rownames = FALSE,
-        selection = "none",
-        editable = FALSE,
-        options = list(pageLength = 15, scrollX = TRUE, dom = "frtip")
-      )
+      hot_view(df)
     }
 
-    output$survey_tbl <- DT::renderDT(render_tbl(sheet("revised_survey"), "No survey available."))
-    output$choices_tbl <- DT::renderDT(render_tbl(sheet("revised_choices"), "No choices available."))
+    # Read-only handsontable; the fixed height gives vertical and horizontal scrolling.
+    hot_view <- function(df) {
+      df[] <- lapply(df, function(x) if (is.factor(x) || is.list(x)) as.character(x) else x)
+      rhandsontable::rhandsontable(
+        df, rowHeaders = NULL, readOnly = TRUE, useTypes = FALSE,
+        height = 520, width = "100%", stretchH = "none"
+      ) |>
+        rhandsontable::hot_cols(colWidths = 150, manualColumnResize = TRUE) |>
+        rhandsontable::hot_context_menu(allowRowEdit = FALSE, allowColEdit = FALSE)
+    }
+
+    output$survey_tbl <- rhandsontable::renderRHandsontable(render_tbl(sheet("revised_survey"), "No survey available."))
+    output$choices_tbl <- rhandsontable::renderRHandsontable(render_tbl(sheet("revised_choices"), "No choices available."))
     settings_langs <- function(tool) {
       sv <- tryCatch(tool$get(field = "..revised_survey"), error = function(e) NULL)
       sub("^label::", "", grep("^label::", names(sv), value = TRUE))
@@ -153,13 +158,13 @@ mod_tools_preview_server <- function(id, active_tab = function() NULL) {
       hint = "Check form_title, version and default_language.")
     })
 
-    output$summary_tbl <- shiny::renderTable({
+    output$summary_tbl <- rhandsontable::renderRHandsontable({
       empty <- data.frame(Indicator = character(0), Minutes = numeric(0), stringsAsFactors = FALSE)
       tool <- tool_r()
       codes <- as.character(tryCatch(tool$get(field = "..selected_indicator_codes"), error = function(e) NULL))
       survey <- sheet("revised_survey")
       if (!length(codes) || !all(c("indicator_code", "time_seconds") %in% names(survey))) {
-        return(empty)
+        return(hot_view(empty))
       }
 
       bank <- tryCatch(
@@ -179,10 +184,10 @@ mod_tools_preview_server <- function(id, active_tab = function() NULL) {
       mins <- as.numeric(secs[codes]) / 60
       mins[is.na(mins)] <- 0
       out <- data.frame(Indicator = name_of(codes), Minutes = mins, stringsAsFactors = FALSE)
-      rbind(out, data.frame(Indicator = "Total", Minutes = sum(mins), stringsAsFactors = FALSE))
+      hot_view(rbind(out, data.frame(Indicator = "Total", Minutes = sum(mins), stringsAsFactors = FALSE)))
     })
 
-    output$issues_tbl <- DT::renderDT({
+    output$issues_tbl <- rhandsontable::renderRHandsontable({
       tool <- tool_r()
       issues <- tryCatch(tool$get(field = "..issues"), error = function(e) NULL)
       if (!is.data.frame(issues) || nrow(issues) == 0) {
@@ -191,16 +196,10 @@ mod_tools_preview_server <- function(id, active_tab = function() NULL) {
           column = character(0), message = character(0), stringsAsFactors = FALSE
         )
       }
-      DT::datatable(
-        issues,
-        rownames = FALSE,
-        selection = "none",
-        editable = FALSE,
-        options = list(
-          pageLength = 15, scrollX = TRUE, dom = "frtip",
-          language = list(emptyTable = "No issues recorded. Run Validate Tool to check.")
-        )
-      )
+      if (nrow(issues) == 0) {
+        issues <- data.frame(Message = "No issues recorded. Run Validate Tool to check.")
+      }
+      hot_view(issues)
     })
   })
 }

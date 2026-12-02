@@ -667,7 +667,7 @@ mod_planning_sample_size_server <- function(id) {
 
         # 1️⃣ VALIDATION
 
-        result <- iphra_try_step({
+        result <- phrutils::phr_try_step({
           if (isTRUE(updating_dropdown())) return()
         updating_dropdown(TRUE)
         on.exit(updating_dropdown(FALSE), add = TRUE)
@@ -679,7 +679,7 @@ mod_planning_sample_size_server <- function(id) {
 
         # 2️⃣ CORE LOGIC
 
-        result <- iphra_try_step({
+        result <- phrutils::phr_try_step({
           choices <- unique(tbl$stratum_id)
         sel <- input$remove_target
         if (!sel %in% choices) sel <- tail(choices, 1)
@@ -858,7 +858,7 @@ mod_planning_sample_size_server <- function(id) {
 
     # ▶️ OBSERVE - CALCULATE INDIVIDUAL SAMPLE ####
     observeEvent(input$ind_calculate, {
-      iphra_try({
+      phrutils::phr_try({
 
         if(input$sampling_method_site == "simple_random_even" |
            input$sampling_method_site == "simple_random_proportional" |
@@ -898,7 +898,7 @@ mod_planning_sample_size_server <- function(id) {
 
     # ▶️ OBSERVE - CALCULATE RATE SAMPLE ####
     observeEvent(input$rate_calculate, {
-      iphra_try({
+      phrutils::phr_try({
 
         if(input$sampling_method_site == "simple_random_even" |
            input$sampling_method_site == "simple_random_proportional" |
@@ -938,7 +938,7 @@ mod_planning_sample_size_server <- function(id) {
 
     # ▶️ OBSERVE - CALCULATE PLAN ####
     observeEvent(input$calc_plan, {
-      iphra_try({
+      phrutils::phr_try({
 
         if(input$sampling_method_site == "simple_random_even" |
            input$sampling_method_site == "simple_random_proportional" |

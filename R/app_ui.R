@@ -223,9 +223,21 @@ app_ui <- function(request) {
         tabPanel(textOutput("tab_title_tools", inline = TRUE), value = "tools",
 
                  mod_tools_master_ui("tools_master"),
-                 shiny::fluidRow(
-                   shiny::column(7, uiOutput("tool_tabs")),
-                   shiny::column(5, mod_tools_preview_ui("tools_preview"))
+                 # Row height is set by the Tool Preview; the tool tabs fill
+                 # that height (absolutely positioned) and scroll vertically.
+                 shiny::div(
+                   style = "display:flex; gap:15px; align-items:stretch; padding:0 15px;",
+                   shiny::div(
+                     style = "flex:0 0 58%; min-width:0; position:relative; min-height:300px;",
+                     shiny::div(
+                       style = "position:absolute; top:0; right:0; bottom:0; left:0; overflow-y:auto; overflow-x:hidden;",
+                       uiOutput("tool_tabs")
+                     )
+                   ),
+                   shiny::div(
+                     style = "flex:1 1 0; min-width:0;",
+                     mod_tools_preview_ui("tools_preview")
+                   )
                  ),
 
         ),

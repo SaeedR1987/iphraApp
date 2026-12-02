@@ -149,17 +149,29 @@ mod_tools_master_server <- function(id, active_tab = function() NULL) {
 
     get_tool <- function(role) {
       p <- shiny::isolate(protocol_r())
-      tryCatch(p$get(field = "tools", role = role), error = function(e) NULL) %||%
+      tryCatch(p$tools[[role]], error = function(e) NULL) %||%
         tryCatch(p$tools[[role]], error = function(e) NULL)
     }
 
     # ---- Picker <-> protocol ---------------------------------------------------
+    # The picker input is debounced so rapid multi-selection is applied once, and
+    # the protocol is only echoed back to the picker when it truly differs and
+    # the user has no pending change (prevents the two from ping-ponging).
+    tool_select_d <- shiny::debounce(shiny::reactive(input$tool_select), 500)
+    same_set <- function(a, b) setequal(as.character(a %||% character(0)), as.character(b %||% character(0)))
+
     shiny::observe({
-      shinyWidgets::updatePickerInput(session, "tool_select", selected = current_roles())
+      roles <- current_roles()
+      shiny::isolate({
+        pending <- !same_set(input$tool_select, tool_select_d())
+        if (!pending && !same_set(roles, input$tool_select)) {
+          shinyWidgets::updatePickerInput(session, "tool_select", selected = roles)
+        }
+      })
     })
 
-    shiny::observeEvent(input$tool_select, {
-      sel <- as.character(input$tool_select %||% character(0))
+    shiny::observeEvent(tool_select_d(), {
+      sel <- as.character(tool_select_d() %||% character(0))
       cur <- shiny::isolate(current_roles())
       to_add <- setdiff(sel, cur)
       to_remove <- setdiff(cur, sel)

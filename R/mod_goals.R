@@ -1422,11 +1422,19 @@ mod_goals_server <- function(id){
     }, ignoreInit = TRUE)
 
     # ---- Keep selected() in sync with drag-and-drop
-    observeEvent(input$selected, {
-      iphra_try({
+    # Debounced and skipped when unchanged so rapid drags and the re-render
+    # echo of the rank_list do not trigger repeated protocol updates.
+    selected_input_d <- shiny::debounce(shiny::reactive(input$selected), 300)
+    selected_sdr_input_d <- shiny::debounce(shiny::reactive(input$selected_sdr), 300)
+    sync_state <- new.env()
 
-        codes <- unname(short_to_code_r()[as.character(input$selected)])
+    observeEvent(selected_input_d(), {
+      phrutils::phr_try({
+
+        codes <- unname(short_to_code_r()[as.character(selected_input_d())])
         codes <- as.character(codes[!is.na(codes)])
+        if (identical(codes, sync_state$primary)) return(NULL)
+        sync_state$primary <- codes
         # Only update if the set actually changed to avoid feedback loops
         # with the renderUI that rebuilds the rank_list.
         if (!setequal(codes, selected())) {
@@ -1439,7 +1447,7 @@ mod_goals_server <- function(id){
         phrutils::phr_message(
           paste0(
             phrutils::phr_txt("Selected item(s) updated to: "),
-            paste(input$selected, collapse = ", ")
+            paste(selected_input_d(), collapse = ", ")
           ),
           origin = phrutils::phr_txt("Selection Update")
         )
@@ -1450,11 +1458,13 @@ mod_goals_server <- function(id){
       )
     }, ignoreNULL = FALSE)
 
-    observeEvent(input$selected_sdr, {
+    observeEvent(selected_sdr_input_d(), {
       phrutils::phr_try({
 
-        sdr_codes <- unname(short_to_code_r()[as.character(input$selected_sdr)])
+        sdr_codes <- unname(short_to_code_r()[as.character(selected_sdr_input_d())])
         sdr_codes <- as.character(sdr_codes[!is.na(sdr_codes)])
+        if (identical(sdr_codes, sync_state$secondary)) return(NULL)
+        sync_state$secondary <- sdr_codes
         if (!setequal(sdr_codes, selected_sdr())) {
           selected_sdr(sdr_codes)
         }
@@ -1465,7 +1475,7 @@ mod_goals_server <- function(id){
         phrutils::phr_message(
           paste0(
             phrutils::phr_txt("SDR selection updated to: "),
-            paste(input$selected_sdr, collapse = ", ")
+            paste(selected_sdr_input_d(), collapse = ", ")
           ),
           origin = phrutils::phr_txt("SDR selection Update")
         )

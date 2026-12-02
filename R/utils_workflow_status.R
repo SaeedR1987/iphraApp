@@ -134,7 +134,8 @@ iphra_planning_substatus <- function(state, size_complete = FALSE, sampling_comp
 #' Overall status per workflow step (named character vector). Steps without
 #' criteria yet are "grey".
 #' @noRd
-iphra_step_status <- function(datasets, steps, goals = NULL, tools = NULL, planning = NULL) {
+iphra_step_status <- function(datasets, steps, goals = NULL, tools = NULL, planning = NULL,
+                              std_complete = character(0), analytics_names = character(0)) {
   out <- stats::setNames(rep("grey", length(steps)), names(steps))
   if (!is.null(planning)) out["planning"] <- planning$overall
   if (!is.null(tools)) {
@@ -148,12 +149,28 @@ iphra_step_status <- function(datasets, steps, goals = NULL, tools = NULL, plann
 
   std <- vapply(ds, function(o) "standardized" %in% tryCatch(iphra_available_stages(o), error = function(e) character(0)),
                 logical(1))
-  out["standardization"] <- if (!length(ds) || !any(std)) "red" else if (all(std)) "green" else "yellow"
+  flag <- function(o, f) isTRUE(tryCatch(o$get(field = f), error = function(e) FALSE))
+  all_dots <- length(ds) > 0 && all(vapply(names(ds), function(nm) {
+    flag(ds[[nm]], "..validated") && flag(ds[[nm]], "..standardized") &&
+      any(startsWith(analytics_names, paste0(nm, " / ")))
+  }, logical(1)))
+  all_marked <- length(ds) > 0 && all(names(ds) %in% std_complete)
+  out["standardization"] <- if (all_dots || all_marked) "green"
+  else if (!length(ds) || !any(std)) "red" else "yellow"
 
   st <- unlist(lapply(ds, function(o) c(iphra_log_status(o, "cleaning"), iphra_log_status(o, "deletion"))))
   out["cleaning"] <- if (!length(st) || all(st == "red")) "red"
   else if (all(st == "green")) "green" else "yellow"
   out
+}
+
+#' Session-wide set of dataset names marked complete on the Data Standardization
+#' tab (reactiveVal holding a character vector).
+#' @noRd
+iphra_std_complete_rv <- function(session) {
+  ud <- session$userData
+  if (!is.function(ud$std_complete)) ud$std_complete <- shiny::reactiveVal(character(0))
+  ud$std_complete
 }
 
 #' Session-wide "Goals and Objectives marked complete" flag (reactiveVal),
@@ -188,7 +205,7 @@ iphra_tools_validated_rv <- function(session) {
 iphra_tools_state <- function(proto, complete, validated) {
   roles <- tryCatch(as.character(proto$get_tool_names()), error = function(e) character(0))
   per <- lapply(roles, function(r) {
-    tool <- tryCatch(proto$get(field = "tools", role = r), error = function(e) NULL) %||%
+    tool <- tryCatch(proto$tools[[r]], error = function(e) NULL) %||%
       tryCatch(proto$tools[[r]], error = function(e) NULL)
     codes <- if (is.null(tool)) character(0) else
       as.character(tryCatch(tool$get(field = "..selected_indicator_codes"), error = function(e) NULL) %||% character(0))
@@ -300,10 +317,15 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
     iphra_planning_substatus(iphra_planning_state(p), planning_size_complete(), planning_sampling_complete())
   })
 
+  std_complete <- iphra_std_complete_rv(session)
+  analytics_r0 <- tryCatch(iphra_session$get_module_reactive("analytics"), error = function(e) function() NULL)
   shiny::observe({
     gs <- goals_state()
     goals <- if (is.null(gs)) NULL else list(any = gs$any, complete = goals_complete())
-    st <- tryCatch(iphra_step_status(datasets(), steps, goals, tools_state(), planning_status()), error = function(e) NULL)
+    st <- tryCatch(
+      iphra_step_status(datasets(), steps, goals, tools_state(), planning_status(),
+                        std_complete(), as.character(names(analytics_r0() %||% list()))),
+      error = function(e) NULL)
     if (!is.null(st)) session$sendCustomMessage("phr_step_status", as.list(st))
   })
 

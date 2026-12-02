@@ -49,9 +49,9 @@ iphra_restore_tool_filters <- function(session, tool, objective_filters) {
     return(invisible(NULL))
   }
 
-  sectors    <- as.character(tool$selected_sectors %||% character(0))
-  pillars    <- as.character(tool$selected_pillars %||% character(0))
-  subpillars <- as.character(tool$selected_subpillars %||% character(0))
+  sectors    <- as.character(iphra_tool_field(tool, "selected_sectors") %||% character(0))
+  pillars    <- as.character(iphra_tool_field(tool, "selected_pillars") %||% character(0))
+  subpillars <- as.character(iphra_tool_field(tool, "selected_subpillars") %||% character(0))
 
   if (length(sectors) > 0) {
     shiny::updateSelectInput(session, "sector_filter", selected = sectors)
@@ -101,6 +101,7 @@ iphra_restore_tool_filters <- function(session, tool, objective_filters) {
 iphra_save_tool_field <- function(tool, field, value) {
   if (is.null(tool)) return(invisible(NULL))
 
+  if (!startsWith(field, "..")) field <- paste0("..", field)
   tool$set(field = field, value = as.character(value %||% character(0)))
 
   invisible(NULL)
@@ -237,9 +238,9 @@ iphra_tool_filters_server <- function(input, output, session, protocol_r,
       tryCatch(proto$get(field = "tools", role = role), error = function(e) NULL)
     if (is.null(tool) || is.null(shiny::isolate(filters_rv()))) return(invisible(NULL))
     r <- list(
-      sector = as.character(tool$selected_sectors %||% character(0)),
-      pillar = as.character(tool$selected_pillars %||% character(0)),
-      sub_pillar = as.character(tool$selected_subpillars %||% character(0))
+      sector = as.character(iphra_tool_field(tool, "selected_sectors") %||% character(0)),
+      pillar = as.character(iphra_tool_field(tool, "selected_pillars") %||% character(0)),
+      sub_pillar = as.character(iphra_tool_field(tool, "selected_subpillars") %||% character(0))
     )
     if (sum(lengths(r)) == 0) return(invisible(NULL))
     restore_rv(r)

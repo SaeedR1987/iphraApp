@@ -135,12 +135,12 @@ mod_tools_household_server <- function(id){
 
       protocol_r()$set(field = "tools",
                        role = "tool_household_iphra_v2",
-                       member = "selected_sectors",
+                       member = "..selected_sectors",
                        value = input$sector_filter)
 
       protocol_r()$set(field = "tools",
                        role = "tool_household_iphra_v2",
-                       member = "available_sectors",
+                       member = "..available_sectors",
                        value = sort(unique(objective_filters_r()$sector)))
 
     })
@@ -150,12 +150,12 @@ mod_tools_household_server <- function(id){
 
       protocol_r()$set(field = "tools",
                        role = "tool_household_iphra_v2",
-                       member = "selected_pillars",
+                       member = "..selected_pillars",
                        value = input$pillar_filter)
 
       protocol_r()$set(field = "tools",
                        role = "tool_household_iphra_v2",
-                       member = "available_pillars",
+                       member = "..available_pillars",
                        value = sort(unique(objective_filters_r()$pillar)))
     })
 
@@ -164,12 +164,12 @@ mod_tools_household_server <- function(id){
 
       protocol_r()$set(field = "tools",
                        role = "tool_household_iphra_v2",
-                       member = "selected_subpillars",
+                       member = "..selected_subpillars",
                        value = input$subpillar_filter)
 
       protocol_r()$set(field = "tools",
                        role = "tool_household_iphra_v2",
-                       member = "available_subpillars",
+                       member = "..available_subpillars",
                        value = sort(unique(objective_filters_r()$sub_pillar)))
     })
 
@@ -225,7 +225,7 @@ mod_tools_household_server <- function(id){
 
       if (nrow(sel_df) == 0) return(empty)
 
-      tool <- protocol_r()$get(field = "tools", role = "tool_household_iphra_v2")
+      tool <- protocol_r()$tools[["tool_household_iphra_v2"]]
 
       survey <- tool$get(field = "..revised_survey")
 
@@ -269,7 +269,7 @@ mod_tools_household_server <- function(id){
       req(isolate(session$userData$flags$project_loaded) > 0)
 
       proto <- isolate(protocol_r())
-      tool  <- proto$get(field = "tools", role = "tool_household_iphra_v2")
+      tool  <- proto$tools[["tool_household_iphra_v2"]]
       if (is.null(tool)) return()
 
       # iphra_restore_tool_filters(session, tool, isolate(objective_filters_r()))
@@ -284,21 +284,21 @@ mod_tools_household_server <- function(id){
     # ---- Keep Tool in sync with the filters ----
     observeEvent(input$sector_filter, {
       iphra_save_tool_field(
-        protocol_r()$get(field = "tools", role = "tool_household_iphra_v2"),
+        protocol_r()$tools[["tool_household_iphra_v2"]],
         "selected_sectors", input$sector_filter
       )
     }, ignoreNULL = FALSE)
 
     observeEvent(input$pillar_filter, {
       iphra_save_tool_field(
-        protocol_r()$get(field = "tools", role = "tool_household_iphra_v2"),
+        protocol_r()$tools[["tool_household_iphra_v2"]],
         "selected_pillars", input$pillar_filter
       )
     }, ignoreNULL = FALSE)
 
     observeEvent(input$subpillar_filter, {
       iphra_save_tool_field(
-        protocol_r()$get(field = "tools", role = "tool_household_iphra_v2"),
+        protocol_r()$tools[["tool_household_iphra_v2"]],
         "selected_subpillars", input$subpillar_filter
       )
     }, ignoreNULL = FALSE)
@@ -308,27 +308,31 @@ mod_tools_household_server <- function(id){
 
       protocol_r()$set(field = "tools",
                        role = "tool_household_iphra_v2",
-                       member = "available_indicator_codes",
+                       member = "..available_indicator_codes",
                        value = unique(filtered_available_indicators()$indicator_code)
                        )
 
     }, ignoreNULL = FALSE)
 
     # ---- Keep Tool in sync with selected
-    observeEvent(input$selected, {
+    selected_input_d <- shiny::debounce(shiny::reactive(input$selected), 300)
+    sync_state <- new.env()
+    observeEvent(selected_input_d(), {
       phrutils::phr_try({
 
         inds <- all_indicators()
 
         codes <- inds$indicator_code[
-          match(as.character(input$selected), inds$indicator_name)
+          match(as.character(selected_input_d()), inds$indicator_name)
         ]
 
         codes <- as.character(codes[!is.na(codes)])
+        if (identical(codes, sync_state$codes)) return(NULL)
+        sync_state$codes <- codes
 
         selected(codes)
 
-        tool <- protocol_r()$get(field = "tools", role = "tool_household_iphra_v2")
+        tool <- protocol_r()$tools[["tool_household_iphra_v2"]]
 
         tool$set(field = "..selected_indicator_codes", value = codes)
 

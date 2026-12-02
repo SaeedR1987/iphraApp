@@ -123,7 +123,7 @@ mod_data_standardization_server <- function(id, lang_r = function() "en") {
     })
 
     # Completion is session-local (not stored on the Data object).
-    completed <- shiny::reactiveVal(character(0))
+    completed <- iphra_std_complete_rv(session)
     complete_btn <- function(id, all) {
       ds <- datasets()
       nms <- if (all) names(ds) else input$dataset

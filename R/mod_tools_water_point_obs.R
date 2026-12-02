@@ -189,12 +189,12 @@ mod_tools_water_point_obs_server <- function(id){
 
       protocol_r()$set(field = "tools",
                        role = "tool_obs_water_point_iphra_v2",
-                       member = "selected_sectors",
+                       member = "..selected_sectors",
                        value = input$sector_filter)
 
       protocol_r()$set(field = "tools",
                        role = "tool_obs_water_point_iphra_v2",
-                       member = "available_sectors",
+                       member = "..available_sectors",
                        value = sort(unique(objective_filters_r()$sector)))
 
     })
@@ -204,12 +204,12 @@ mod_tools_water_point_obs_server <- function(id){
 
       protocol_r()$set(field = "tools",
                        role = "tool_obs_water_point_iphra_v2",
-                       member = "selected_pillars",
+                       member = "..selected_pillars",
                        value = input$pillar_filter)
 
       protocol_r()$set(field = "tools",
                        role = "tool_obs_water_point_iphra_v2",
-                       member = "available_pillars",
+                       member = "..available_pillars",
                        value = sort(unique(objective_filters_r()$pillar)))
     })
 
@@ -218,12 +218,12 @@ mod_tools_water_point_obs_server <- function(id){
 
       protocol_r()$set(field = "tools",
                        role = "tool_obs_water_point_iphra_v2",
-                       member = "selected_subpillars",
+                       member = "..selected_subpillars",
                        value = input$subpillar_filter)
 
       protocol_r()$set(field = "tools",
                        role = "tool_obs_water_point_iphra_v2",
-                       member = "available_subpillars",
+                       member = "..available_subpillars",
                        value = sort(unique(objective_filters_r()$sub_pillar)))
     })
 
@@ -278,19 +278,24 @@ mod_tools_water_point_obs_server <- function(id){
     }, ignoreNULL = FALSE)
 
     # ---- Keep Tool in sync with selected
-    observeEvent(input$selected, {
+    selected_input_d <- shiny::debounce(shiny::reactive(input$selected), 300)
+    sync_state <- new.env()
+    observeEvent(selected_input_d(), {
       phrutils::phr_try({
 
         inds <- all_indicators()
-        codes <- as.character(inds$indicator_code[match(as.character(input$selected), inds$indicator_name)])
-        selected(codes[!is.na(codes)])
+        codes <- as.character(inds$indicator_code[match(as.character(selected_input_d()), inds$indicator_name)])
+        codes <- codes[!is.na(codes)]
+        if (identical(codes, sync_state$codes)) return(NULL)
+        sync_state$codes <- codes
+        selected(codes)
 
         indicators_selected <- selected_indicators()
 
         tool <- protocol_r()$tools[["tool_obs_water_point_iphra_v2"]]
         if (!is.null(tool)) {
           tool$set(
-            field = "selected_indicator_codes",
+            field = "..selected_indicator_codes",
             value = as.character(indicators_selected$indicator_code)
           )
         }
@@ -306,7 +311,7 @@ mod_tools_water_point_obs_server <- function(id){
         phrutils::phr_message(
           paste0(
             phrutils::phr_txt("Selection synchronized with: "),
-            paste(input$selected, collapse = ", ")
+            paste(selected_input_d(), collapse = ", ")
           ),
           origin = phrutils::phr_txt("Water Point Observation Tool: Selection Sync")
         )

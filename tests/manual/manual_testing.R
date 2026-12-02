@@ -572,4 +572,12 @@ vl$fsl_hhs_cat_ipc
 
 head(drc_mort$get(field = "..standardized_data")$fsl_hhs_cat_ipc)
 
+fsl_analytics <- drc_mort$generate_data_analytics(type = "fsl")
 
+fsl_analytics$run_quality_checks()
+
+fsl_analytics$tables$plausibility$penalty_summary_by_enum_id
+
+fsl_analytics$run_outputs()
+
+fsl_analytics$visualizations$strata$hhs_ipc_by_strata

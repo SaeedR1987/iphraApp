@@ -134,8 +134,30 @@ iphra_planning_substatus <- function(state, size_complete = FALSE, sampling_comp
 #' Overall status per workflow step (named character vector). Steps without
 #' criteria yet are "grey".
 #' @noRd
+iphra_quality_state <- function(datasets, analytics, complete = character(0)) {
+  if (!length(datasets %||% list())) return(list(per = character(0), overall = "grey"))
+  an <- analytics %||% list()
+  per <- vapply(names(an), function(k) {
+    m <- tryCatch(an[[k]]$tables$monitoring, error = function(e) NULL)
+    if (!length(m)) "red" else if (k %in% complete) "green" else "yellow"
+  }, character(1))
+  overall <- if (!length(per) || all(per == "red")) "red"
+  else if (all(per == "green")) "green" else "yellow"
+  list(per = per, overall = overall)
+}
+
+#' Session-wide set of analytics object keys marked complete on the Data
+#' Monitoring and Quality tab (reactiveVal holding a character vector).
+#' @noRd
+iphra_quality_complete_rv <- function(session) {
+  ud <- session$userData
+  if (!is.function(ud$quality_complete)) ud$quality_complete <- shiny::reactiveVal(character(0))
+  ud$quality_complete
+}
+
 iphra_step_status <- function(datasets, steps, goals = NULL, tools = NULL, planning = NULL,
-                              std_complete = character(0), analytics_names = character(0)) {
+                              std_complete = character(0), analytics_names = character(0),
+                              quality = NULL) {
   out <- stats::setNames(rep("grey", length(steps)), names(steps))
   if (!is.null(planning)) out["planning"] <- planning$overall
   if (!is.null(tools)) {
@@ -158,7 +180,9 @@ iphra_step_status <- function(datasets, steps, goals = NULL, tools = NULL, plann
   out["standardization"] <- if (all_dots || all_marked) "green"
   else if (!length(ds) || !any(std)) "red" else "yellow"
 
-  st <- unlist(lapply(ds, function(o) c(iphra_log_status(o, "cleaning"), iphra_log_status(o, "deletion"))))
+  if (!is.null(quality)) out["quality"] <- quality
+  st <- unlist(lapply(ds, function(o) c(iphra_log_status(o, "cleaning"), iphra_log_status(o, "deletion"),
+                                        if (flag(o, "..cleaned")) "green" else "red")))
   out["cleaning"] <- if (!length(st) || all(st == "red")) "red"
   else if (all(st == "green")) "green" else "yellow"
   out
@@ -319,12 +343,17 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
 
   std_complete <- iphra_std_complete_rv(session)
   analytics_r0 <- tryCatch(iphra_session$get_module_reactive("analytics"), error = function(e) function() NULL)
+  quality_complete <- iphra_quality_complete_rv(session)
+  quality_status <- shiny::reactive(
+    iphra_quality_state(datasets(), analytics_r0(), quality_complete())
+  )
   shiny::observe({
     gs <- goals_state()
     goals <- if (is.null(gs)) NULL else list(any = gs$any, complete = goals_complete())
     st <- tryCatch(
       iphra_step_status(datasets(), steps, goals, tools_state(), planning_status(),
-                        std_complete(), as.character(names(analytics_r0() %||% list()))),
+                        std_complete(), as.character(names(analytics_r0() %||% list())),
+                        quality_status()$overall),
       error = function(e) NULL)
     if (!is.null(st)) session$sendCustomMessage("phr_step_status", as.list(st))
   })
@@ -414,12 +443,22 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
       )),
       shiny::tags$tbody(
         shiny::tags$tr(
-          shiny::tags$td(style = paste0(cell, "text-align:right;"), tx("Cleaning")),
+          shiny::tags$td(style = paste0(cell, "text-align:right;"), tx("Cleaning Log")),
           lapply(names(ds), function(nm) shiny::tags$td(style = cell, dot(iphra_log_status(ds[[nm]], "cleaning"))))
         ),
         shiny::tags$tr(
-          shiny::tags$td(style = paste0(cell, "text-align:right;"), tx("Deletion")),
+          shiny::tags$td(style = paste0(cell, "text-align:right;"), tx("Deletion Log")),
           lapply(names(ds), function(nm) shiny::tags$td(style = cell, dot(iphra_log_status(ds[[nm]], "deletion"))))
+        ),
+        shiny::tags$tr(
+          shiny::tags$td(style = paste0(cell, "text-align:right;"), tx("Clean")),
+          lapply(names(ds), function(nm) {
+            ok <- isTRUE(tryCatch(ds[[nm]]$get(field = "..cleaned"), error = function(e) FALSE))
+            shiny::tags$td(style = cell, shiny::span(
+              title = if (ok) tx("Cleaned") else tx("Not cleaned"),
+              style = paste0("display:inline-block; width:8px; height:8px; border-radius:50%; background:",
+                             if (ok) col[["green"]] else col[["red"]], ";")))
+          })
         )
       )
     )
@@ -427,6 +466,44 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
 
   analytics_r <- tryCatch(iphra_session$get_module_reactive("analytics"), error = function(e) function() NULL)
   analytics <- shiny::reactive(analytics_r() %||% list())
+
+  output$phr_quality_status <- shiny::renderUI({
+    if ((input$workflow_nav %||% "goals") != "quality") return(NULL)
+    qs <- quality_status()
+    col <- c(grey = "#9e9e9e", red = "#c62828", yellow = "#f9a825", green = "#2e7d32")
+    ttl <- c(grey = tx("No data imported"), red = tx("Analytics and monitoring tables not generated"),
+             yellow = tx("Monitoring tables generated, not marked complete"), green = tx("Marked complete"))
+    dot <- function(s) shiny::span(
+      title = ttl[[s]],
+      style = paste0("display:inline-block; width:8px; height:8px; border-radius:50%; background:", col[[s]], ";")
+    )
+    cell <- "text-align:center; padding:1px 6px; vertical-align:middle;"
+    keys <- names(qs$per)
+    if (!length(keys)) {
+      return(shiny::tags$table(
+        style = "margin-top:4px; font-size:8.5px; border-collapse:collapse;",
+        shiny::tags$tbody(shiny::tags$tr(
+          shiny::tags$td(style = paste0(cell, "text-align:right;"), tx("Checks Reviewed")),
+          shiny::tags$td(style = cell, dot(qs$overall))
+        ))
+      ))
+    }
+    shiny::tags$table(
+      style = "margin-top:4px; font-size:8.5px; border-collapse:collapse;",
+      shiny::tags$thead(shiny::tags$tr(
+        shiny::tags$th(style = cell),
+        lapply(keys, function(k) shiny::tags$th(
+          style = paste0(cell, "font-weight:600; white-space:nowrap; vertical-align:bottom; ",
+                         "writing-mode:vertical-rl; transform:rotate(180deg); max-height:140px; ",
+                         "overflow:hidden; text-overflow:ellipsis;"),
+          title = k, k))
+      )),
+      shiny::tags$tbody(shiny::tags$tr(
+        shiny::tags$td(style = paste0(cell, "text-align:right;"), tx("Checks Reviewed")),
+        lapply(keys, function(k) shiny::tags$td(style = cell, dot(qs$per[[k]])))
+      ))
+    )
+  })
 
   output$phr_std_status <- shiny::renderUI({
     if ((input$workflow_nav %||% "goals") != "standardization") return(NULL)
@@ -552,7 +629,8 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
           if (key == "goals") shiny::uiOutput("phr_goals_status"),
           if (key == "tools") shiny::uiOutput("phr_tools_status"),
           if (key == "planning") shiny::uiOutput("phr_planning_status"),
-          if (key == "standardization") shiny::uiOutput("phr_std_status")
+          if (key == "standardization") shiny::uiOutput("phr_std_status"),
+          if (key == "quality") shiny::uiOutput("phr_quality_status")
         )
       ),
       phr_progress(round(100 * idx / length(steps)), class = "phr-guidance__progress"),

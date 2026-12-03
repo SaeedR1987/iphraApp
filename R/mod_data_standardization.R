@@ -318,6 +318,18 @@ mod_data_standardization_server <- function(id, lang_r = function() "en") {
           }
         }
         n <- max(length(new_keys), 1L)
+        monitor_stage <- sel_stage()
+        for (nm in names(objs)) {
+          if (!inherits(objs[[nm]], "HouseholdData")) next
+          for (key in grep(paste0("^", nm, " / "), names(store), value = TRUE)) {
+            an <- store[[key]]
+            if (key %in% new_keys || is.null(an$tables[["monitoring"]])) {
+              tryCatch(an$generate_monitoring_report(stage = monitor_stage), error = function(e) {
+                problems <<- c(problems, paste0(key, " (", tx("monitoring"), "): ", conditionMessage(e)))
+              })
+            }
+          }
+        }
         for (key in new_keys) {
           shiny::incProgress(1 / n, detail = paste(tx("Running quality checks"), key))
           res <- tryCatch(store[[key]]$run_quality_checks(), error = function(e) e)

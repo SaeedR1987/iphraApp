@@ -161,7 +161,7 @@ mod_data_quality_server <- function(id, lang_r = function() "en") {
     output$toolbar <- shiny::renderUI({
       an_names <- names(analytics())
       btn <- function(x, color) shiny::tagAppendAttributes(x, class = paste("phr-act", paste0("phr-act--", color)))
-      phr_actions_panel(
+      phrshiny::phr_actions_panel(
         shiny::tags$style(shiny::HTML(
           ".phr-cl-left .form-group{margin-bottom:4px;}
            .phr-act{width:100%; height:100%; min-height:34px; font-size:11px; padding:4px 5px;
@@ -256,7 +256,7 @@ mod_data_quality_server <- function(id, lang_r = function() "en") {
 
     output$monitor_empty <- shiny::renderUI({
       if (!is.null(hh_info())) return(NULL)
-      phr_info_panel(
+      phrshiny::phr_info_panel(
         tx("Import a Household dataset in the Data Import step to see monitoring summaries."),
         title = tx("No household data available")
       )
@@ -438,7 +438,7 @@ mod_data_quality_server <- function(id, lang_r = function() "en") {
     # ---- Quality checks -----------------------------------------------------
     output$qc_empty <- shiny::renderUI({
       if (length(datasets())) return(NULL)
-      phr_info_panel(
+      phrshiny::phr_info_panel(
         tx("Import and standardize a dataset first, then use Generate Analytics in the Data Standardization step."),
         title = tx("No datasets available")
       )

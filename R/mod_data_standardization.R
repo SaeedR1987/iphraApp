@@ -90,7 +90,7 @@ mod_data_standardization_server <- function(id, lang_r = function() "en") {
         paste0(n, " (", class(ds[[n]])[1], ")")
       }, character(1)))
       btn <- function(x, color) shiny::tagAppendAttributes(x, class = paste("phr-act", paste0("phr-act--", color)))
-      phr_actions_panel(
+      phrshiny::phr_actions_panel(
         shiny::tags$style(shiny::HTML(
           ".phr-cl-left .form-group{margin-bottom:4px;} .phr-cl-left .radio-inline{font-size:13px;}
            .phr-act{width:100%; height:100%; min-height:34px; font-size:11px; padding:4px 5px;
@@ -154,7 +154,7 @@ mod_data_standardization_server <- function(id, lang_r = function() "en") {
 
     output$empty <- shiny::renderUI({
       if (length(datasets())) return(NULL)
-      phr_info_panel(
+      phrshiny::phr_info_panel(
         tx("Import a dataset in the Data Import step first."),
         title = tx("No datasets available")
       )

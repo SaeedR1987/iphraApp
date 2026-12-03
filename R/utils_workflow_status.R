@@ -614,7 +614,7 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
       k <- key
       output[[paste0("tab_title_", k)]] <- shiny::renderText(tx(steps[[k]]$title))
       output[[paste0("phr_ph_", k)]] <- shiny::renderUI(
-        phr_info_panel(tx("This step is not available yet."), title = tx(steps[[k]]$title))
+        phrshiny::phr_info_panel(tx("This step is not available yet."), title = tx(steps[[k]]$title))
       )
     })
   }
@@ -660,9 +660,9 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
       class = "phr-header__status",
       shiny::span(class = "phr-header__project", title = if (!is.null(path)) path,
                   tx("Project:"), " ", shiny::strong(nm)),
-      if (never_saved) phr_badge(tx("Not saved yet"), "neutral")
-      else if (isTRUE(dirty())) phr_badge(tx("Unsaved changes"), "warning")
-      else phr_badge(tx("Saved"), "success")
+      if (never_saved) phrshiny::phr_badge(tx("Not saved yet"), "neutral")
+      else if (isTRUE(dirty())) phrshiny::phr_badge(tx("Unsaved changes"), "warning")
+      else phrshiny::phr_badge(tx("Saved"), "success")
     )
   })
 
@@ -699,7 +699,7 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
           if (key == "analysis_quant") shiny::uiOutput("phr_quant_status")
         )
       ),
-      phr_progress(round(100 * idx / length(steps)), class = "phr-guidance__progress"),
+      phrshiny::phr_progress(round(100 * idx / length(steps)), class = "phr-guidance__progress"),
       if (!is.null(s$nxt)) {
         shiny::actionButton(
           "phr_next_step",

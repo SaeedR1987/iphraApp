@@ -167,7 +167,7 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
 
     # ---- toolbar and empty state ------------------------------------------
     output$toolbar <- shiny::renderUI({
-      phr_actions_panel(
+      phrshiny::phr_actions_panel(
         shiny::actionButton(
           ns("open_import"), tx("Import Dataset(s)"),
           icon = shiny::icon("upload"), class = "btn-primary"
@@ -186,7 +186,7 @@ mod_data_import_server <- function(id, lang_r = function() "en") {
 
     output$empty <- shiny::renderUI({
       if (length(datasets()) || length(tools_imported())) return(NULL)
-      phr_info_panel(
+      phrshiny::phr_info_panel(
         tx("Select an Excel or CSV file, then choose which type of dataset each sheet should be imported as."),
         title = tx("No datasets imported yet")
       )

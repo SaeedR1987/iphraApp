@@ -81,7 +81,7 @@ iphra_weights_modal <- function(ns, tx, has_stored, saved = NULL) {
   src_sel <- if (!is.null(saved$source) && saved$source %in% names(src_choices)) saved$source else names(src_choices)[1]
   shiny::modalDialog(
     title = tx("Generate Weights"), size = "l", easyClose = FALSE,
-    phr_toolbar(
+    phrshiny::phr_toolbar(
       shiny::radioButtons(
         ns("gw_mode"), label = NULL, inline = TRUE,
         choices = stats::setNames(c("frame", "manual"), c(tx("From sampling frame"), tx("Manually"))),

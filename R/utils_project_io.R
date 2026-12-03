@@ -30,11 +30,8 @@
 # excluded — they are re-created by `init_session()` and re-established for
 # each loaded module via `set_module()` / `phr_touch_module()`.
 
-# Current on-disk version tag for the .iphra format. Bump on breaking changes.
-.IPHRA_FILE_VERSION <- "2.0.0"
-
-# Canonical file extension for iphraApp project files.
-.IPHRA_FILE_EXT <- "iphra"
+# Project file version and extension (`.FILE_VERSION`, `.FILE_EXT`) are defined
+# in R/app_constants.R.
 
 
 #' @title Build a Serializable Snapshot of the Current Session
@@ -86,7 +83,7 @@ iphra_build_project_snapshot <- function(session = shiny::getDefaultReactiveDoma
   # `modules` (e.g. the IPHRAProtocol R6 object) now live inside the
   # PHRSession and are written by `phr_session$serialize()`.
   list(
-    iphra_file_version = .IPHRA_FILE_VERSION,
+    iphra_file_version = .FILE_VERSION,
     saved_at           = Sys.time(),
     phr_session        = phr_session$serialize(),
     settings           = settings_snap,
@@ -114,8 +111,8 @@ iphra_save_project_file <- function(path,
   }
 
   # Ensure canonical `.iphra` extension.
-  if (!grepl(paste0("\\.", .IPHRA_FILE_EXT, "$"), tolower(path))) {
-    path <- paste0(path, ".", .IPHRA_FILE_EXT)
+  if (!grepl(paste0("\\.", .FILE_EXT, "$"), tolower(path))) {
+    path <- paste0(path, ".", .FILE_EXT)
   }
 
   snapshot <- iphra_build_project_snapshot(session)

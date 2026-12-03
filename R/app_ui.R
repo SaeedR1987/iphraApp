@@ -326,6 +326,7 @@ golem_add_external_resources <- function() {
 	)
 
 	tags$head(
+		phrshiny::phr_use_assets(),
 		favicon(),
 		bundle_resources(
 			path = app_sys("app/www"),

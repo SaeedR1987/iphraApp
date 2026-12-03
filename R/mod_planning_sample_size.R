@@ -38,7 +38,7 @@ mod_planning_sample_size_ui <- function(id) {
                  br(),
 
                  # Top-level controls
-                 phr_actions_panel(
+                 phrshiny::phr_actions_panel(
                    label = "Sampling Inputs",
                  div(
                    style = "width:100%; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); grid-template-rows:auto auto; grid-auto-flow:column; column-gap:16px;",
@@ -311,7 +311,7 @@ mod_planning_sample_size_ui <- function(id) {
                  title = "Sampling",
                  br(),
 
-                 phr_actions_panel(
+                 phrshiny::phr_actions_panel(
                    label = "Sampling Controls",
                    tags$style(HTML(
                      ".phr-act{width:100%; min-height:34px; font-size:11px; padding:4px 5px;

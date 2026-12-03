@@ -139,7 +139,7 @@ iphra_schema_modal <- function(ns, tx, choices, selected) {
     title = tx("Repair Mappings"), size = "l", easyClose = FALSE,
     shiny::tags$style(".modal-dialog.modal-lg{width:96%;max-width:1700px;}"),
     shiny::tags$script(shiny::HTML("$(document).one('shown.bs.modal', function(){ setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 250); });")),
-    phr_toolbar(
+    phrshiny::phr_toolbar(
       shiny::div(
         style = "display:inline-block; min-width:300px;",
         shiny::selectInput(ns("rm_dataset"), label = NULL, choices = choices,
@@ -241,7 +241,7 @@ iphra_schema_repair_server <- function(input, output, session, iphra_session, da
   output$rm_empty <- shiny::renderUI({
     version()
     if (!is.null(shiny::isolate(ws()))) return(NULL)
-    phr_info_panel(tx("This dataset has no variable schema attached."),
+    phrshiny::phr_info_panel(tx("This dataset has no variable schema attached."),
                    title = tx("No variable schema"))
   })
 
@@ -358,7 +358,7 @@ iphra_schema_repair_server <- function(input, output, session, iphra_session, da
   output$rm_data_ui <- shiny::renderUI({
     st <- rm_stages()
     if (!length(st)) {
-      return(phr_info_panel(tx("This dataset has no data available."), title = tx("No data")))
+      return(phrshiny::phr_info_panel(tx("This dataset has no data available."), title = tx("No data")))
     }
     sel <- shiny::isolate(input$rm_data_stage)
     if (is.null(sel) || !sel %in% st) sel <- st[1]
@@ -397,7 +397,7 @@ iphra_schema_repair_server <- function(input, output, session, iphra_session, da
 
   output$rm_ref_ui <- shiny::renderUI({
     if (is.null(tool())) {
-      return(phr_info_panel(
+      return(phrshiny::phr_info_panel(
         tx("Import a survey and choices sheet in the Data Import step to search the tool here."),
         title = tx("No tool loaded")
       ))

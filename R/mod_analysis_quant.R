@@ -150,7 +150,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
         paste0(n, " (", class(an[[n]])[1], ")")
       }, character(1)))
       btn <- function(x, color) shiny::tagAppendAttributes(x, class = paste("phr-act", paste0("phr-act--", color)))
-      phr_actions_panel(
+      phrshiny::phr_actions_panel(
         shiny::tags$style(shiny::HTML(
           ".phr-act{width:100%; height:100%; min-height:34px; font-size:9px; padding:4px 2px;
              line-height:1.2; white-space:normal; color:#333; border:1px solid rgba(0,0,0,.15);}
@@ -196,7 +196,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
 
     output$empty <- shiny::renderUI({
       if (length(analytics())) return(NULL)
-      phr_info_panel(
+      phrshiny::phr_info_panel(
         tx("Generate the Data Analytics objects in the Data Monitoring and Quality step first."),
         title = tx("No analytics objects available")
       )

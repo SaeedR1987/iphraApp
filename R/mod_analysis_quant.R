@@ -17,6 +17,7 @@ mod_analysis_quant_ui <- function(id) {
         6,
         shiny::h4(shiny::textOutput(ns("lbl_dap"), inline = TRUE), style = "margin:6px 0 4px;"),
         shiny::div(style = "margin:4px 0 6px;", shiny::uiOutput(ns("dap_status"))),
+        shiny::uiOutput(ns("dap_entry_btns")),
         rhandsontable::rHandsontableOutput(ns("dap_table"), height = "auto")
       ),
       shiny::column(
@@ -118,16 +119,12 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
 
     get_field <- function(obj, name) {
       if (name %in% public_fields) return(tryCatch(obj[[name]], error = function(e) NULL))
-      for (f in c(paste0("..", name), name)) {
-        v <- tryCatch(obj$get(field = f), error = function(e) NULL)
-        if (!is.null(v)) return(v)
-      }
-      tryCatch(obj[[name]], error = function(e) NULL)
+      tryCatch(obj$get(field = paste0("..", name)), error = function(e) NULL)
     }
 
     set_field <- function(obj, name, value) {
       err <- NULL
-      candidates <- if (name %in% public_fields) name else c(paste0("..", name), name)
+      candidates <- if (name %in% public_fields) name else paste0("..", name)
       for (f in candidates) {
         r <- tryCatch({ obj$set(field = f, value = value); TRUE },
                       error = function(e) { err <<- e; FALSE })
@@ -155,7 +152,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
       btn <- function(x, color) shiny::tagAppendAttributes(x, class = paste("phr-act", paste0("phr-act--", color)))
       phr_actions_panel(
         shiny::tags$style(shiny::HTML(
-          ".phr-act{width:100%; height:100%; min-height:34px; font-size:11px; padding:4px 5px;
+          ".phr-act{width:100%; height:100%; min-height:34px; font-size:9px; padding:4px 2px;
              line-height:1.2; white-space:normal; color:#333; border:1px solid rgba(0,0,0,.15);}
            .phr-act--blue{background:#d6e8fa;} .phr-act--teal{background:#d3f0ec;}
            .phr-act--purple{background:#e6dcf5;} .phr-act--yellow{background:#fbf0c4;}
@@ -166,22 +163,28 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
         shiny::div(
           style = "display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap;",
           shiny::div(
-            style = "min-width:300px;",
+            style = "min-width:240px; max-width:280px;",
             shiny::selectInput(ns("analytics_obj"), label = NULL, choices = choices,
                                selected = shiny::isolate(input$analytics_obj), width = "100%")
           ),
           shiny::div(
-            style = "display:grid; grid-template-columns:repeat(7, minmax(100px, 1fr)); gap:6px; flex:1;",
+            style = "display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:5px; flex:1; min-width:0;",
+            btn(shiny::actionButton(ns("dap_import_one"), tx("Import DAP"), icon = shiny::icon("file-import")), "purple"),
+            btn(shiny::downloadButton(ns("export_dap_one"), tx("Export DAP")), "orange"),
             btn(shiny::actionButton(ns("gen_one"), tx("Generate DAP"), icon = shiny::icon("list-alt")), "blue"),
             btn(shiny::actionButton(ns("validate_one"), tx("Validate DAP"), icon = shiny::icon("circle-check")), "yellow"),
             btn(shiny::actionButton(ns("save_one"), tx("Save DAP"), icon = shiny::icon("save")), "teal"),
+            shiny::uiOutput(ns("dap_complete_one_ui"), style = "display:contents;"),
             btn(shiny::actionButton(ns("run_one"), tx("Run Analysis"), icon = shiny::icon("play"), class = "iphra-heavy"), "grey"),
             btn(shiny::actionButton(ns("import_one"), tx("Import Results"), icon = shiny::icon("file-import")), "purple"),
             btn(shiny::downloadButton(ns("export_one"), tx("Export Results")), "orange"),
             shiny::uiOutput(ns("complete_one_ui"), style = "display:contents;"),
+            btn(shiny::actionButton(ns("dap_import_all"), tx("Import All DAPs"), icon = shiny::icon("file-import")), "purple"),
+            btn(shiny::downloadButton(ns("export_dap_all"), tx("Export All DAPs")), "orange"),
             btn(shiny::actionButton(ns("gen_all"), tx("Generate All DAP"), icon = shiny::icon("list")), "blue"),
             btn(shiny::actionButton(ns("validate_all"), tx("Validate All DAP"), icon = shiny::icon("circle-check")), "yellow"),
             btn(shiny::actionButton(ns("save_all"), tx("Save All DAPs"), icon = shiny::icon("floppy-disk")), "teal"),
+            shiny::uiOutput(ns("dap_complete_all_ui"), style = "display:contents;"),
             btn(shiny::actionButton(ns("run_all"), tx("Run All Analyses"), icon = shiny::icon("forward"), class = "iphra-heavy"), "grey"),
             btn(shiny::actionButton(ns("import_all"), tx("Import All Results"), icon = shiny::icon("file-import")), "purple"),
             btn(shiny::downloadButton(ns("export_all"), tx("Export All Results")), "orange"),
@@ -203,30 +206,119 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
     work <- new.env(parent = emptyenv())
     work_ver <- shiny::reactiveVal(0L)
 
+    # Working-copy-only row number, always the first column.
+    renumber <- function(w) {
+      w$row_no <- seq_len(nrow(w))
+      w[, c("row_no", setdiff(names(w), "row_no")), drop = FALSE]
+    }
+
     ensure_work <- function(obj, nm) {
       if (!exists(nm, envir = work, inherits = FALSE)) {
         orig <- dap_df_of(obj)
         if (is.null(orig)) return(NULL)
-        assign(nm, iphra_display_frame(as.data.frame(orig, stringsAsFactors = FALSE)), envir = work)
+        assign(nm, renumber(iphra_display_frame(as.data.frame(orig, stringsAsFactors = FALSE))), envir = work)
       }
       get(nm, envir = work, inherits = FALSE)
     }
+
+    output$dap_entry_btns <- shiny::renderUI({
+      obj <- current(); shiny::req(obj)
+      shiny::req(!is.null(dap_df_of(obj)))
+      x <- shiny::numericInput(ns("row_n"), label = NULL, value = NA, min = 0, step = 1, width = "100%")
+      x <- htmltools::tagQuery(x)$find("input")$addAttrs(placeholder = tx("Row No."))$allTags()
+      shiny::div(
+        style = "margin-bottom:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;",
+        shiny::tags$style(shiny::HTML(
+          ".phr-row-no input, .phr-hide-col .selectize-input, .phr-hide-col .selectize-input input,
+           .phr-hide-col .selectize-dropdown{font-size:12px;} .phr-hide-col .form-group{margin-bottom:0;}")),
+        shiny::div(class = "phr-row-no", style = "width:90px;", x),
+        shiny::div(
+          style = "display:flex; flex-direction:column; gap:3px;",
+          shiny::actionButton(ns("add_row"), tx("Add Entry After Row"),
+                              icon = shiny::icon("plus"), class = "btn-default btn-xs"),
+          shiny::actionButton(ns("rm_row"), tx("Remove Row"),
+                              icon = shiny::icon("minus"), class = "btn-default btn-xs")
+        ),
+        shiny::div(class = "phr-hide-col", style = "min-width:200px; flex:1;",
+                   shiny::uiOutput(ns("hide_dap_ui")))
+      )
+    })
+
+    output$hide_dap_ui <- shiny::renderUI({
+      refresh()
+      obj <- current(); shiny::req(obj)
+      w <- ensure_work(obj, input$analytics_obj)
+      shiny::req(is.data.frame(w))
+      cols <- setdiff(names(w), "row_no")
+      shiny::selectizeInput(
+        ns("hide_dap"), label = NULL, choices = cols, multiple = TRUE, width = "100%",
+        selected = intersect(shiny::isolate(input$hide_dap), cols),
+        options = list(placeholder = tx("Hide Columns"), plugins = list("remove_button"))
+      )
+    })
+
+    shiny::observeEvent(input$add_row, {
+      obj <- current(); shiny::req(obj)
+      nm <- input$analytics_obj
+      w <- ensure_work(obj, nm)
+      if (is.null(w)) return()
+      n <- input$row_n
+      pos <- if (is.null(n) || is.na(n)) nrow(w) else if (n == 0) 0L else match(n, w$row_no)
+      if (is.na(pos)) {
+        shiny::showNotification(tx("Row number not found."), type = "warning")
+        return()
+      }
+      blank <- as.data.frame(lapply(w, function(x) x[NA_integer_]), stringsAsFactors = FALSE)
+      after <- if (pos < nrow(w)) w[(pos + 1L):nrow(w), , drop = FALSE] else w[0, , drop = FALSE]
+      assign(nm, renumber(rbind(w[seq_len(pos), , drop = FALSE], blank, after)), envir = work)
+      work_ver(work_ver() + 1L)
+    })
+
+    shiny::observeEvent(input$rm_row, {
+      obj <- current(); shiny::req(obj)
+      nm <- input$analytics_obj
+      w <- ensure_work(obj, nm)
+      if (is.null(w) || nrow(w) == 0) return()
+      n <- input$row_n
+      pos <- if (is.null(n) || is.na(n)) nrow(w) else match(n, w$row_no)
+      if (is.na(pos)) {
+        shiny::showNotification(tx("Row number not found."), type = "warning")
+        return()
+      }
+      assign(nm, renumber(w[-pos, , drop = FALSE]), envir = work)
+      work_ver(work_ver() + 1L)
+    })
 
     output$dap_table <- rhandsontable::renderRHandsontable({
       refresh(); work_ver()
       obj <- current(); shiny::req(obj)
       df <- ensure_work(obj, input$analytics_obj)
       shiny::req(is.data.frame(df))
+      df <- df[, setdiff(names(df), setdiff(input$hide_dap, "row_no")), drop = FALSE]
       rhandsontable::rhandsontable(df, height = 560, rowHeaders = NULL, stretchH = "none") |>
-        rhandsontable::hot_context_menu(allowRowEdit = TRUE, allowColEdit = FALSE) |>
-        rhandsontable::hot_cols(columnSorting = FALSE, manualColumnResize = TRUE)
+        rhandsontable::hot_context_menu(allowRowEdit = FALSE, allowColEdit = FALSE) |>
+        rhandsontable::hot_col("row_no", readOnly = TRUE) |>
+        rhandsontable::hot_cols(columnSorting = FALSE, manualColumnResize = TRUE,
+                                fixedColumnsLeft = 1)
     })
 
+    # The table may hide columns, so merge the visible ones back by row number.
     shiny::observeEvent(input$dap_table, {
       nm <- input$analytics_obj
       if (is.null(nm) || !nzchar(nm)) return()
       df <- tryCatch(rhandsontable::hot_to_r(input$dap_table), error = function(e) NULL)
-      if (is.data.frame(df)) assign(nm, df, envir = work)
+      if (!is.data.frame(df)) return()
+      full <- get0(nm, envir = work, inherits = FALSE)
+      if (is.data.frame(full) && !identical(names(full), names(df))) {
+        idx <- if (nrow(full) == nrow(df) && !anyNA(df$row_no) && !anyDuplicated(df$row_no)) {
+          match(df$row_no, full$row_no)
+        } else NA
+        if (anyNA(idx)) return()
+        full <- full[idx, , drop = FALSE]
+        full[names(df)] <- df
+        df <- full
+      }
+      assign(nm, df, envir = work)
     })
 
     # Working copy with the stored column order and classes restored.
@@ -410,31 +502,34 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
     })
 
     # ---- mark complete -------------------------------------------------------
-    is_complete <- function(obj) {
+    is_complete <- function(obj, key = "complete") {
       dap <- dap_of(obj)
       if (is.null(dap)) return(FALSE)
       md <- iphra_log_get(dap, "metadata")
-      is.list(md) && isTRUE(md$complete)
+      is.list(md) && isTRUE(md[[key]])
     }
 
-    complete_obj <- function(obj, nm, value = TRUE) {
+    complete_obj <- function(obj, nm, value = TRUE, key = "complete") {
       if (value) save_dap(obj, nm)
       dap <- dap_of(obj)
       if (is.null(dap)) return(0L)
       md <- iphra_log_get(dap, "metadata")
       if (!is.list(md)) md <- list()
-      md$complete <- value
-      md$completed_datetime <- if (value) Sys.time() else NULL
+      md[[key]] <- value
+      md[[if (key == "complete") "completed_datetime" else paste0(key, "_datetime")]] <- if (value) Sys.time() else NULL
       err <- iphra_log_set(dap, "metadata", md)
       if (is.null(err)) 1L else { notify_err(nm, err); 0L }
     }
 
-    complete_btn <- function(id, all) {
+    complete_btn <- function(id, all, key = "complete", what = "Analysis") {
       refresh()
       an <- analytics()
       objs <- if (all) an else if (!is.null(current())) stats::setNames(list(current()), input$analytics_obj) else list()
-      done <- length(objs) > 0 && all(vapply(objs, is_complete, logical(1)))
-      lab <- if (all) {
+      done <- length(objs) > 0 && all(vapply(objs, is_complete, logical(1), key = key))
+      lab <- if (key == "dap_complete") {
+        if (all) { if (done) tx("Mark All DAPs Incomplete") else tx("Mark All DAPs Complete") }
+        else { if (done) tx("Mark DAP Incomplete") else tx("Mark DAP Complete") }
+      } else if (all) {
         if (done) tx("Mark All Analyses Incomplete") else tx("Mark All Analyses Complete")
       } else {
         if (done) tx("Mark Analysis Incomplete") else tx("Mark Analysis Complete")
@@ -444,6 +539,23 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
     }
     output$complete_one_ui <- shiny::renderUI(complete_btn("complete_one", FALSE))
     output$complete_all_ui <- shiny::renderUI(complete_btn("complete_all", TRUE))
+    output$dap_complete_one_ui <- shiny::renderUI(complete_btn("dap_complete_one", FALSE, "dap_complete"))
+    output$dap_complete_all_ui <- shiny::renderUI(complete_btn("dap_complete_all", TRUE, "dap_complete"))
+
+    shiny::observeEvent(input$dap_complete_one, {
+      obj <- current(); shiny::req(obj)
+      value <- !is_complete(obj, "dap_complete")
+      n <- complete_obj(obj, input$analytics_obj, value, "dap_complete")
+      touch()
+      report(if (value) tx("DAPs marked complete") else tx("DAPs marked incomplete"), n)
+    })
+    shiny::observeEvent(input$dap_complete_all, {
+      an <- analytics(); if (!length(an)) return()
+      value <- !all(vapply(an, is_complete, logical(1), key = "dap_complete"))
+      n <- each_obj(an, function(o, nm) complete_obj(o, nm, value, "dap_complete"))
+      touch()
+      report(if (value) tx("DAPs marked complete") else tx("DAPs marked incomplete"), n)
+    })
 
     shiny::observeEvent(input$complete_one, {
       obj <- current(); shiny::req(obj)
@@ -597,6 +709,179 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
       content = function(file) {
         an <- analytics(); shiny::req(length(an) > 0)
         writexl::write_xlsx(result_sheets(an), path = file)
+      }
+    )
+
+    # ---- import / export the DAP ---------------------------------------------
+    dap_imp <- shiny::reactiveVal(NULL)
+
+    open_dap_import <- function(mode) {
+      an <- analytics()
+      if (!length(an)) return()
+      target <- if (mode == "one") input$analytics_obj else NULL
+      if (mode == "one" && is.null(target)) return()
+      dap_imp(list(mode = mode, target = target, sheets = NULL))
+      shiny::showModal(shiny::modalDialog(
+        title = if (mode == "one") paste(tx("Import DAP"), "-", target) else tx("Import All DAPs"),
+        size = "l", easyClose = FALSE,
+        shiny::p(class = "text-muted",
+                 tx("Choose an Excel or CSV file, then match each sheet to the DAP of an analytics object. Imported DAPs replace the working copy; use Save DAP to store them.")),
+        shiny::fileInput(ns("dap_file"), label = NULL, accept = c(".xlsx", ".xls", ".xlsm", ".csv", ".txt")),
+        shiny::uiOutput(ns("dap_map_ui")),
+        footer = shiny::tagList(
+          shiny::modalButton(tx("Cancel")),
+          shiny::actionButton(ns("confirm_dap_import"), tx("Import"), class = "btn-primary")
+        )
+      ))
+    }
+    shiny::observeEvent(input$dap_import_one, open_dap_import("one"))
+    shiny::observeEvent(input$dap_import_all, open_dap_import("all"))
+
+    shiny::observeEvent(input$dap_file, {
+      f <- input$dap_file
+      p <- dap_imp(); shiny::req(p)
+      parsed <- tryCatch(iphra_read_import_file(f$datapath, f$name), error = function(e) e)
+      if (inherits(parsed, "error") || !length(parsed)) {
+        shiny::showNotification(
+          paste(tx("Could not read the file:"), f$name,
+                if (inherits(parsed, "error")) conditionMessage(parsed) else tx("No data sheets found.")),
+          type = "error", duration = 10)
+        return()
+      }
+      p$sheets <- parsed
+      dap_imp(p)
+    })
+
+    safe_sheet_base <- function(x) gsub("[\\[\\]:*?/\\\\]", "_", x, perl = TRUE)
+
+    guess_dap_object <- function(sheet, nms) {
+      base <- trimws(sub("\\s*DAP\\d*$", "", sheet, ignore.case = TRUE))
+      if (!nzchar(base)) return("__skip__")
+      safe <- tolower(safe_sheet_base(nms))
+      hit <- which(safe == tolower(base))
+      if (!length(hit)) hit <- which(startsWith(safe, tolower(base)))
+      if (length(hit)) nms[hit[1]] else "__skip__"
+    }
+
+    output$dap_map_ui <- shiny::renderUI({
+      p <- dap_imp()
+      if (is.null(p) || is.null(p$sheets)) return(NULL)
+      nms <- names(analytics())
+      kinds <- stats::setNames(c("skip", "dap"), c(tx("Do not import"), tx("DAP")))
+      ds_choices <- c(stats::setNames("__skip__", tx("(do not import)")), nms)
+      guessed <- rep("dap", length(p$sheets))
+      if (p$mode == "one" && length(guessed) > 1L) guessed[-1L] <- "skip"
+      rows <- lapply(seq_along(p$sheets), function(i) {
+        df <- p$sheets[[i]]
+        shiny::tags$tr(
+          shiny::tags$td(
+            shiny::strong(names(p$sheets)[i]), shiny::tags$br(),
+            shiny::span(class = "text-muted",
+                        paste0(format(nrow(df), big.mark = ","), " ", tx("rows"), " \u00d7 ",
+                               ncol(df), " ", tx("columns")))
+          ),
+          shiny::tags$td(shiny::selectInput(ns(paste0("daptype_", i)), NULL, kinds,
+                                            selected = guessed[[i]], width = "100%")),
+          if (p$mode == "all") {
+            shiny::tags$td(shiny::selectInput(
+              ns(paste0("dapds_", i)), NULL, ds_choices, width = "100%",
+              selected = guess_dap_object(names(p$sheets)[i], nms)))
+          }
+        )
+      })
+      shiny::tags$table(
+        class = "table table-condensed phr-import-table",
+        shiny::tags$thead(shiny::tags$tr(
+          shiny::tags$th(tx("Sheet")), shiny::tags$th(tx("Import as")),
+          if (p$mode == "all") shiny::tags$th(tx("Analytics object"))
+        )),
+        shiny::tags$tbody(rows)
+      )
+    })
+
+    # Returns NULL on success or a message describing why the sheet was skipped.
+    apply_dap_import <- function(nm, df) {
+      obj <- analytics()[[nm]]
+      if (is.null(obj)) return(tx("Analytics object not found."))
+      orig <- dap_df_of(obj)
+      if (is.null(orig)) return(tx("No DAP exists yet; generate one first."))
+      df <- as.data.frame(df, stringsAsFactors = FALSE)
+      df$row_no <- NULL
+      if (!any(names(orig) %in% names(df))) return(tx("No matching DAP columns found."))
+      for (m in setdiff(names(orig), names(df))) df[[m]] <- NA
+      df <- df[, names(orig), drop = FALSE]
+      for (cl in names(orig)) {
+        cls <- class(orig[[cl]])[1]
+        if (!identical(class(df[[cl]])[1], cls)) {
+          df[[cl]] <- tryCatch(methods::as(df[[cl]], cls), error = function(e) df[[cl]])
+        }
+      }
+      assign(nm, renumber(iphra_display_frame(df)), envir = work)
+      NULL
+    }
+
+    shiny::observeEvent(input$confirm_dap_import, {
+      p <- dap_imp()
+      if (is.null(p) || is.null(p$sheets)) {
+        shiny::showNotification(tx("Select a file first."), type = "warning")
+        return()
+      }
+      done <- 0L
+      for (i in seq_along(p$sheets)) {
+        kind <- input[[paste0("daptype_", i)]]
+        if (is.null(kind) || kind == "skip") next
+        nm <- if (p$mode == "one") p$target else input[[paste0("dapds_", i)]]
+        if (is.null(nm) || nm == "__skip__") next
+        why <- apply_dap_import(nm, p$sheets[[i]])
+        if (is.null(why)) {
+          done <- done + 1L
+        } else {
+          shiny::showNotification(paste0(names(p$sheets)[i], " -> ", nm, ": ", why),
+                                  type = "warning", duration = 10)
+        }
+      }
+      shiny::removeModal()
+      work_ver(work_ver() + 1L)
+      shiny::showNotification(paste0(tx("DAPs imported"), ": ", done),
+                              type = if (done > 0) "message" else "warning")
+    })
+
+    # Working (edited) DAP if present, otherwise the stored one.
+    export_dap_df <- function(obj, nm) {
+      df <- working_dap(obj, nm) %||% dap_df_of(obj)
+      if (is.null(df)) data.frame() else iphra_display_frame(as.data.frame(df))
+    }
+
+    dap_sheets <- function(an) {
+      sheets <- list()
+      for (nm in names(an)) {
+        out <- paste(substr(safe_sheet_base(nm), 1, 27), "DAP")
+        i <- 1L
+        while (tolower(out) %in% tolower(names(sheets))) {
+          i <- i + 1L
+          tag <- paste0("DAP", i)
+          out <- paste(substr(safe_sheet_base(nm), 1, 30 - nchar(tag)), tag)
+        }
+        sheets[[out]] <- export_dap_df(an[[nm]], nm)
+      }
+      sheets
+    }
+
+    output$export_dap_one <- shiny::downloadHandler(
+      filename = function() {
+        paste0("dap_", gsub("[^A-Za-z0-9_-]", "_", input$analytics_obj %||% "analytics"),
+               "_", format(Sys.Date(), "%Y%m%d"), ".xlsx")
+      },
+      content = function(file) {
+        obj <- current(); shiny::req(obj)
+        writexl::write_xlsx(list(DAP = export_dap_df(obj, input$analytics_obj)), path = file)
+      }
+    )
+    output$export_dap_all <- shiny::downloadHandler(
+      filename = function() paste0("dap_all_", format(Sys.Date(), "%Y%m%d"), ".xlsx"),
+      content = function(file) {
+        an <- analytics(); shiny::req(length(an) > 0)
+        writexl::write_xlsx(dap_sheets(an), path = file)
       }
     )
 

@@ -398,6 +398,25 @@ PHRSession <- R6::R6Class(
     # Serialization (save/load) ####
 
     #' @description
+    #' Get the survey-weight settings last used for a dataset.
+    #' @param dataset Dataset name.
+    #' @return List (mode, frame, group_col, pop_col, target_col, manual) or NULL.
+    get_weight_settings = function(dataset) {
+      private$..weight_settings[[dataset]]
+    },
+
+    #' @description
+    #' Store the survey-weight settings used for a dataset.
+    #' @param dataset Dataset name.
+    #' @param settings List describing the weight inputs, or NULL to clear.
+    #' @return Invisibly returns self.
+    set_weight_settings = function(dataset, settings) {
+      private$..weight_settings[[dataset]] <- settings
+      private$..notify()
+      invisible(self)
+    },
+
+    #' @description
     #' Serialize the session (project metadata, change log and serializable
     #' modules) to a list suitable for `saveRDS()`.
     #' @return Named list.
@@ -424,6 +443,7 @@ PHRSession <- R6::R6Class(
             metadata = private$..metadata,
             app_metadata = private$..app_metadata,
             change_log = private$..change_log,
+            weight_settings = private$..weight_settings,
             modules = private$..modules[names(private$..modules)[keep]]
           )
         },
@@ -510,6 +530,11 @@ PHRSession <- R6::R6Class(
           }
           if (!is.null(data$change_log)) {
             private$..change_log <- data$change_log
+          }
+          if (is.list(data$weight_settings)) {
+            private$..weight_settings <- data$weight_settings
+          } else if (!isTRUE(merge)) {
+            private$..weight_settings <- list()
           }
         },
         step = private$..phr_txt("PHRSession$deserialize - restore metadata"),
@@ -705,6 +730,9 @@ PHRSession <- R6::R6Class(
   ),
 
   private = list(
+
+    # @field ..weight_settings Named list (by dataset) of survey-weight inputs.
+    ..weight_settings = list(),
 
     # @field ..modules Named list of registered module objects.
     ..modules = list(),

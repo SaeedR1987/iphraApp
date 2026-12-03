@@ -50,6 +50,12 @@ mod_data_standardization_server <- function(id, lang_r = function() "en") {
 
     iphra_schema_repair_server(input, output, session, iphra_session, datasets, tx)
 
+    output$gw_ui <- shiny::renderUI({
+      if (inherits(current(), "HouseholdData")) {
+        shiny::actionButton(ns("gw_open"), tx("Generate Weights"), icon = shiny::icon("weight-scale"),
+                            class = "phr-act phr-act--green")
+      } else shiny::div()
+    })
     current <- shiny::reactive({
       ds <- datasets()
       nm <- input$dataset
@@ -108,14 +114,14 @@ mod_data_standardization_server <- function(id, lang_r = function() "en") {
             btn(shiny::actionButton(ns("validate"), tx("Validate"), icon = shiny::icon("circle-check")), "yellow"),
             btn(shiny::actionButton(ns("standardize"), tx("Standardize"), icon = shiny::icon("list-check"), class = "iphra-heavy"), "blue"),
             btn(shiny::actionButton(ns("diagnose"), tx("Diagnose"), icon = shiny::icon("stethoscope")), "teal"),
-            btn(shiny::actionButton(ns("gen_analytics"), tx("Generate Analytics"), icon = shiny::icon("chart-column"), class = "iphra-heavy"), "purple"),
             btn(shiny::actionButton(ns("repair"), tx("Repair Mappings"), icon = shiny::icon("wrench")), "orange"),
+            btn(shiny::actionButton(ns("gen_analytics"), tx("Generate Analytics"), icon = shiny::icon("chart-column"), class = "iphra-heavy"), "purple"),
             shiny::uiOutput(ns("complete_one_ui"), style = "display:contents;"),
             btn(shiny::actionButton(ns("validate_all"), tx("Validate All"), icon = shiny::icon("circle-check")), "yellow"),
             btn(shiny::actionButton(ns("standardize_all"), tx("Standardize All"), icon = shiny::icon("list-check"), class = "iphra-heavy"), "blue"),
             btn(shiny::actionButton(ns("diagnose_all"), tx("Diagnose All"), icon = shiny::icon("stethoscope")), "teal"),
+            shiny::uiOutput(ns("gw_ui"), style = "display:contents;"),
             btn(shiny::actionButton(ns("gen_analytics_all"), tx("Generate Analytics All"), icon = shiny::icon("chart-column"), class = "iphra-heavy"), "purple"),
-            shiny::div(),
             shiny::uiOutput(ns("complete_all_ui"), style = "display:contents;")
           )
         )
@@ -158,6 +164,14 @@ mod_data_standardization_server <- function(id, lang_r = function() "en") {
       st <- available_stages()
       if (!is.null(input$stage) && input$stage %in% st) input$stage else "raw"
     }
+
+    iphra_generate_weights_server(
+      input, output, session, iphra_session, current, sel_stage, tx,
+      on_done = function() {
+        iphra_session$touch_module("datasets")
+        refresh(refresh() + 1L)
+      }
+    )
 
     run_method <- function(method, label) {
       obj <- current()

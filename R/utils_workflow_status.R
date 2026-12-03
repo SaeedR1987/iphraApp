@@ -131,6 +131,31 @@ iphra_planning_substatus <- function(state, size_complete = FALSE, sampling_comp
   list(size = size, sampling = sampling, overall = overall)
 }
 
+#' Status of the Quantitative Data Analysis step per analytics object: DAP
+#' (red absent, yellow present, green marked complete) and Analysis (red not
+#' generated, yellow generated, green marked complete).
+#' @noRd
+iphra_quant_state <- function(analytics) {
+  an <- analytics %||% list()
+  if (!length(an)) return(list(per = list(), overall = "grey"))
+  per <- lapply(an, function(obj) {
+    dap <- tryCatch(obj$get(field = "..data_analysis_plan"), error = function(e) NULL)
+    md <- if (is.null(dap)) NULL else iphra_log_get(dap, "metadata")
+    flag <- function(k) is.list(md) && isTRUE(md[[k]])
+    df <- if (is.null(dap)) NULL else iphra_log_get(dap, "log_df")
+    has_dap <- is.data.frame(df) && nrow(df) > 0L
+    res <- tryCatch(obj$get(field = "..analysis_results"), error = function(e) NULL)
+    has_res <- length(res) > 0L
+    list(
+      dap = if (!has_dap) "red" else if (flag("dap_complete")) "green" else "yellow",
+      analysis = if (!has_res) "red" else if (flag("complete")) "green" else "yellow"
+    )
+  })
+  all_st <- unlist(per)
+  overall <- if (all(all_st == "red")) "red" else if (all(all_st == "green")) "green" else "yellow"
+  list(per = per, overall = overall)
+}
+
 #' Overall status per workflow step (named character vector). Steps without
 #' criteria yet are "grey".
 #' @noRd
@@ -157,8 +182,9 @@ iphra_quality_complete_rv <- function(session) {
 
 iphra_step_status <- function(datasets, steps, goals = NULL, tools = NULL, planning = NULL,
                               std_complete = character(0), analytics_names = character(0),
-                              quality = NULL) {
+                              quality = NULL, quant = NULL) {
   out <- stats::setNames(rep("grey", length(steps)), names(steps))
+  if (!is.null(quant)) out["analysis_quant"] <- quant
   if (!is.null(planning)) out["planning"] <- planning$overall
   if (!is.null(tools)) {
     out["tools"] <- tools$overall
@@ -178,12 +204,13 @@ iphra_step_status <- function(datasets, steps, goals = NULL, tools = NULL, plann
   }, logical(1)))
   all_marked <- length(ds) > 0 && all(names(ds) %in% std_complete)
   out["standardization"] <- if (all_dots || all_marked) "green"
-  else if (!length(ds) || !any(std)) "red" else "yellow"
+  else if (!length(ds)) "grey" else if (!any(std)) "red" else "yellow"
 
   if (!is.null(quality)) out["quality"] <- quality
   st <- unlist(lapply(ds, function(o) c(iphra_log_status(o, "cleaning"), iphra_log_status(o, "deletion"),
                                         if (flag(o, "..cleaned")) "green" else "red")))
-  out["cleaning"] <- if (!length(st) || all(st == "red")) "red"
+  out["cleaning"] <- if (!length(ds)) "grey"
+  else if (!length(st) || all(st == "red")) "red"
   else if (all(st == "green")) "green" else "yellow"
   out
 }
@@ -347,13 +374,14 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
   quality_status <- shiny::reactive(
     iphra_quality_state(datasets(), analytics_r0(), quality_complete())
   )
+  quant_status <- shiny::reactive(iphra_quant_state(analytics_r0()))
   shiny::observe({
     gs <- goals_state()
     goals <- if (is.null(gs)) NULL else list(any = gs$any, complete = goals_complete())
     st <- tryCatch(
       iphra_step_status(datasets(), steps, goals, tools_state(), planning_status(),
                         std_complete(), as.character(names(analytics_r0() %||% list())),
-                        quality_status()$overall),
+                        quality_status()$overall, quant_status()$overall),
       error = function(e) NULL)
     if (!is.null(st)) session$sendCustomMessage("phr_step_status", as.list(st))
   })
@@ -505,6 +533,43 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
     )
   })
 
+  output$phr_quant_status <- shiny::renderUI({
+    if ((input$workflow_nav %||% "goals") != "analysis_quant") return(NULL)
+    qs <- quant_status()
+    if (!length(qs$per)) return(NULL)
+    col <- c(red = "#c62828", yellow = "#f9a825", green = "#2e7d32")
+    ttl <- list(
+      dap = c(red = tx("DAP not available"), yellow = tx("DAP available, not marked complete"),
+              green = tx("Marked complete")),
+      analysis = c(red = tx("Analysis not generated"), yellow = tx("Analysis generated, not marked complete"),
+                   green = tx("Marked complete"))
+    )
+    dot <- function(kind, s) shiny::span(
+      title = ttl[[kind]][[s]],
+      style = paste0("display:inline-block; width:8px; height:8px; border-radius:50%; background:", col[[s]], ";")
+    )
+    cell <- "text-align:center; padding:1px 5px; vertical-align:middle;"
+    keys <- names(qs$per)
+    row <- function(label, kind) {
+      shiny::tags$tr(
+        shiny::tags$td(style = paste0(cell, "text-align:right;"), label),
+        lapply(keys, function(k) shiny::tags$td(style = cell, dot(kind, qs$per[[k]][[kind]])))
+      )
+    }
+    shiny::tags$table(
+      style = "margin-top:4px; font-size:8.5px; border-collapse:collapse;",
+      shiny::tags$thead(shiny::tags$tr(
+        shiny::tags$th(style = cell),
+        lapply(keys, function(k) shiny::tags$th(
+          style = paste0(cell, "font-weight:600; white-space:nowrap; vertical-align:bottom; ",
+                         "writing-mode:vertical-rl; transform:rotate(180deg); max-height:140px; ",
+                         "overflow:hidden; text-overflow:ellipsis;"),
+          title = k, k))
+      )),
+      shiny::tags$tbody(row(tx("DAP Complete"), "dap"), row(tx("Analysis"), "analysis"))
+    )
+  })
+
   output$phr_std_status <- shiny::renderUI({
     if ((input$workflow_nav %||% "goals") != "standardization") return(NULL)
     ds <- datasets()
@@ -630,7 +695,8 @@ iphra_workflow_status_server <- function(input, output, session, iphra_session, 
           if (key == "tools") shiny::uiOutput("phr_tools_status"),
           if (key == "planning") shiny::uiOutput("phr_planning_status"),
           if (key == "standardization") shiny::uiOutput("phr_std_status"),
-          if (key == "quality") shiny::uiOutput("phr_quality_status")
+          if (key == "quality") shiny::uiOutput("phr_quality_status"),
+          if (key == "analysis_quant") shiny::uiOutput("phr_quant_status")
         )
       ),
       phr_progress(round(100 * idx / length(steps)), class = "phr-guidance__progress"),

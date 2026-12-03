@@ -28,6 +28,8 @@ change signals, and serialization (save/load) of project files.
     \item \href{#method-PHRSession-remove_module}{\code{PHRSession$remove_module()}}
     \item \href{#method-PHRSession-get_project_name}{\code{PHRSession$get_project_name()}}
     \item \href{#method-PHRSession-set_project_name}{\code{PHRSession$set_project_name()}}
+    \item \href{#method-PHRSession-get_weight_settings}{\code{PHRSession$get_weight_settings()}}
+    \item \href{#method-PHRSession-set_weight_settings}{\code{PHRSession$set_weight_settings()}}
     \item \href{#method-PHRSession-serialize}{\code{PHRSession$serialize()}}
     \item \href{#method-PHRSession-deserialize}{\code{PHRSession$deserialize()}}
     \item \href{#method-PHRSession-save_project}{\code{PHRSession$save_project()}}
@@ -336,6 +338,51 @@ yields the current module object.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{name}}{Non-empty character string.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly returns self.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PHRSession-get_weight_settings"></a>}}
+\if{latex}{\out{\hypertarget{method-PHRSession-get_weight_settings}{}}}
+\subsection{\code{PHRSession$get_weight_settings()}}{
+  Get the survey-weight settings last used for a dataset.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PHRSession$get_weight_settings(dataset)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{dataset}}{Dataset name.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    List (mode, frame, group_col, pop_col, target_col, manual) or NULL.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PHRSession-set_weight_settings"></a>}}
+\if{latex}{\out{\hypertarget{method-PHRSession-set_weight_settings}{}}}
+\subsection{\code{PHRSession$set_weight_settings()}}{
+  Store the survey-weight settings used for a dataset.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PHRSession$set_weight_settings(dataset, settings)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{dataset}}{Dataset name.}
+      \item{\code{settings}}{List describing the weight inputs, or NULL to clear.}
     }
     \if{html}{\out{</div>}}
   }

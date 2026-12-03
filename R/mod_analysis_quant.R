@@ -48,51 +48,13 @@ mod_analysis_quant_ui <- function(id) {
   )
 }
 
-# A node of a nested result structure that can be navigated into: a plain,
-# non-empty list (data frames and classed objects such as ggplot or flextable
-# are leaves).
-iphra_is_container <- function(x) {
-  is.list(x) && !is.data.frame(x) && is.null(attr(x, "class")) && length(x) > 0L
-}
 
-# Chain of dropdowns, one per nesting level, that walks down a nested list.
-# Returns the dropdown UI and the leaf the current selections point at.
-iphra_nested_nav <- function(ns, prefix, x, input) {
-  ui <- list()
-  node <- x
-  level <- 0L
-  while (iphra_is_container(node)) {
-    level <- level + 1L
-    nms <- names(node)
-    if (is.null(nms)) nms <- rep("", length(node))
-    nms[!nzchar(nms)] <- as.character(seq_along(node))[!nzchar(nms)]
-    id <- paste0(prefix, "_", level)
-    cur <- input[[id]]
-    if (is.null(cur) || !cur %in% nms) cur <- nms[1]
-    labels <- gsub("_", " ", nms, fixed = TRUE)
-    ui[[level]] <- shiny::div(
-      style = "min-width:170px; flex:1;",
-      shiny::selectInput(ns(id), NULL, choices = stats::setNames(nms, labels),
-                         selected = cur, width = "100%")
-    )
-    node <- node[[match(cur, nms)]]
-  }
-  list(
-    ui = shiny::div(style = "display:flex; gap:8px; flex-wrap:wrap;", ui),
-    leaf = node
-  )
-}
 
-iphra_print_leaf <- function(x, max_lines = 300L) {
-  out <- tryCatch(utils::capture.output(print(x)), error = function(e) conditionMessage(e))
-  shiny::tags$pre(style = "max-height:520px; overflow:auto;",
-                  paste(utils::head(out, max_lines), collapse = "\n"))
-}
 
 mod_analysis_quant_server <- function(id, lang_r = function() "en") {
   shiny::moduleServer(id, function(input, output, session) {
     ns <- session$ns
-    iphra_session <- get_session(session)
+    iphra_session <- phrshiny::phr_get_session(session)
     tx <- function(x) phrutils::phr_txt(x, lang = lang_r(), default = gsub("\\{", "{{", x))
 
     output$lbl_dap <- shiny::renderText(tx("Data Analysis Plan"))
@@ -138,7 +100,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
     dap_df_of <- function(obj) {
       dap <- dap_of(obj)
       if (is.null(dap)) return(NULL)
-      df <- iphra_log_get(dap, "log_df")
+      df <- phrshiny::phr_log_get(dap, "log_df")
       if (is.data.frame(df)) df else NULL
     }
 
@@ -175,7 +137,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
             btn(shiny::actionButton(ns("validate_one"), tx("Validate DAP"), icon = shiny::icon("circle-check")), "yellow"),
             btn(shiny::actionButton(ns("save_one"), tx("Save DAP"), icon = shiny::icon("save")), "teal"),
             shiny::uiOutput(ns("dap_complete_one_ui"), style = "display:contents;"),
-            btn(shiny::actionButton(ns("run_one"), tx("Run Analysis"), icon = shiny::icon("play"), class = "iphra-heavy"), "grey"),
+            btn(shiny::actionButton(ns("run_one"), tx("Run Analysis"), icon = shiny::icon("play"), class = "phr-heavy"), "grey"),
             btn(shiny::actionButton(ns("import_one"), tx("Import Results"), icon = shiny::icon("file-import")), "purple"),
             btn(shiny::downloadButton(ns("export_one"), tx("Export Results")), "orange"),
             shiny::uiOutput(ns("complete_one_ui"), style = "display:contents;"),
@@ -185,7 +147,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
             btn(shiny::actionButton(ns("validate_all"), tx("Validate All DAP"), icon = shiny::icon("circle-check")), "yellow"),
             btn(shiny::actionButton(ns("save_all"), tx("Save All DAPs"), icon = shiny::icon("floppy-disk")), "teal"),
             shiny::uiOutput(ns("dap_complete_all_ui"), style = "display:contents;"),
-            btn(shiny::actionButton(ns("run_all"), tx("Run All Analyses"), icon = shiny::icon("forward"), class = "iphra-heavy"), "grey"),
+            btn(shiny::actionButton(ns("run_all"), tx("Run All Analyses"), icon = shiny::icon("forward"), class = "phr-heavy"), "grey"),
             btn(shiny::actionButton(ns("import_all"), tx("Import All Results"), icon = shiny::icon("file-import")), "purple"),
             btn(shiny::downloadButton(ns("export_all"), tx("Export All Results")), "orange"),
             shiny::uiOutput(ns("complete_all_ui"), style = "display:contents;")
@@ -216,7 +178,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
       if (!exists(nm, envir = work, inherits = FALSE)) {
         orig <- dap_df_of(obj)
         if (is.null(orig)) return(NULL)
-        assign(nm, renumber(iphra_display_frame(as.data.frame(orig, stringsAsFactors = FALSE))), envir = work)
+        assign(nm, renumber(phrshiny::phr_display_frame(as.data.frame(orig, stringsAsFactors = FALSE))), envir = work)
       }
       get(nm, envir = work, inherits = FALSE)
     }
@@ -350,7 +312,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
       dap <- dap_of(obj)
       res <- tryCatch(
         obj$set(field = "..data_analysis_plan", member = "..log_df", value = df),
-        error = function(e) iphra_log_set(dap, "log_df", df) %||% TRUE
+        error = function(e) phrshiny::phr_log_set(dap, "log_df", df) %||% TRUE
       )
       if (inherits(res, "error")) {
         notify_err(nm, res)
@@ -411,7 +373,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
     dap_validated <- function(obj) {
       dap <- dap_of(obj)
       if (is.null(dap)) return(NA)
-      v <- iphra_log_get(dap, "validated")
+      v <- phrshiny::phr_log_get(dap, "validated")
       if (is.logical(v) && length(v) == 1L) v else NA
     }
 
@@ -505,7 +467,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
     is_complete <- function(obj, key = "complete") {
       dap <- dap_of(obj)
       if (is.null(dap)) return(FALSE)
-      md <- iphra_log_get(dap, "metadata")
+      md <- phrshiny::phr_log_get(dap, "metadata")
       is.list(md) && isTRUE(md[[key]])
     }
 
@@ -513,11 +475,11 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
       if (value) save_dap(obj, nm)
       dap <- dap_of(obj)
       if (is.null(dap)) return(0L)
-      md <- iphra_log_get(dap, "metadata")
+      md <- phrshiny::phr_log_get(dap, "metadata")
       if (!is.list(md)) md <- list()
       md[[key]] <- value
       md[[if (key == "complete") "completed_datetime" else paste0(key, "_datetime")]] <- if (value) Sys.time() else NULL
-      err <- iphra_log_set(dap, "metadata", md)
+      err <- phrshiny::phr_log_set(dap, "metadata", md)
       if (is.null(err)) 1L else { notify_err(nm, err); 0L }
     }
 
@@ -577,7 +539,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
       shiny::reactive({
         refresh()
         obj <- current(); shiny::req(obj)
-        iphra_nested_nav(ns, prefix, get_field(obj, field), input)
+        phrshiny::phr_nested_nav(ns, prefix, get_field(obj, field), input)
       })
     }
     results_nav <- nav_state("res", "analysis_results")
@@ -615,13 +577,13 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
       leaf <- results_nav()$leaf
       if (is.null(leaf) || (is.list(leaf) && !length(leaf))) return(NULL)
       if (is.data.frame(leaf)) rhandsontable::rHandsontableOutput(ns("results_hot"), height = "auto")
-      else if (inherits(leaf, "flextable")) iphra_table_html(leaf)
-      else iphra_print_leaf(leaf)
+      else if (inherits(leaf, "flextable")) phrshiny::phr_table_html(leaf)
+      else phrshiny::phr_print_leaf(leaf)
     })
     output$results_hot <- rhandsontable::renderRHandsontable({
       leaf <- results_nav()$leaf
       shiny::req(is.data.frame(leaf))
-      df <- iphra_display_frame(as.data.frame(leaf))
+      df <- phrshiny::phr_display_frame(as.data.frame(leaf))
       df <- df[, setdiff(names(df), input$hide_res), drop = FALSE]
       shiny::req(ncol(df) > 0)
       rhandsontable::rhandsontable(df, readOnly = TRUE, height = 520, rowHeaders = NULL,
@@ -637,8 +599,8 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
     output$tables_view <- shiny::renderUI({
       leaf <- tables_nav()$leaf
       if (is.null(leaf) || (is.list(leaf) && !is.data.frame(leaf) && !length(leaf))) return(NULL)
-      if (is.data.frame(leaf) || inherits(leaf, "flextable")) iphra_table_html(leaf)
-      else iphra_print_leaf(leaf)
+      if (is.data.frame(leaf) || inherits(leaf, "flextable")) phrshiny::phr_table_html(leaf)
+      else phrshiny::phr_print_leaf(leaf)
     })
 
     plot_classes <- c("ggplot", "gg", "gtable", "grob", "recordedplot")
@@ -650,8 +612,8 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
       leaf <- viz_nav()$leaf
       if (is.null(leaf) || (is.list(leaf) && !length(leaf))) return(NULL)
       if (inherits(leaf, plot_classes)) shiny::plotOutput(ns("viz_plot"), height = 480)
-      else if (is.data.frame(leaf) || inherits(leaf, "flextable")) iphra_table_html(leaf)
-      else iphra_print_leaf(leaf)
+      else if (is.data.frame(leaf) || inherits(leaf, "flextable")) phrshiny::phr_table_html(leaf)
+      else phrshiny::phr_print_leaf(leaf)
     })
     output$viz_plot <- shiny::renderPlot({
       leaf <- viz_nav()$leaf
@@ -676,7 +638,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
     result_sheets <- function(objs) {
       sheets <- list()
       add <- function(label, df) {
-        sheets[[safe_sheet(label, names(sheets))]] <<- iphra_display_frame(as.data.frame(df))
+        sheets[[safe_sheet(label, names(sheets))]] <<- phrshiny::phr_display_frame(as.data.frame(df))
       }
       multi <- length(objs) > 1L
       for (nm in names(objs)) {
@@ -685,7 +647,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
         dap <- working_dap(obj, nm) %||% dap_df_of(obj)
         if (is.data.frame(dap)) add(paste0(pre, "DAP"), dap)
         for (field in c("analysis_results", "tables")) {
-          items <- iphra_flatten_items(get_field(obj, field))
+          items <- phrshiny::phr_flatten_items(get_field(obj, field))
           items <- items[vapply(items, is.data.frame, logical(1))]
           for (k in names(items)) add(paste0(pre, if (field == "tables") "T " else "", k), items[[k]])
         }
@@ -740,7 +702,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
     shiny::observeEvent(input$dap_file, {
       f <- input$dap_file
       p <- dap_imp(); shiny::req(p)
-      parsed <- tryCatch(iphra_read_import_file(f$datapath, f$name), error = function(e) e)
+      parsed <- tryCatch(phrshiny::phr_read_import_file(f$datapath, f$name), error = function(e) e)
       if (inherits(parsed, "error") || !length(parsed)) {
         shiny::showNotification(
           paste(tx("Could not read the file:"), f$name,
@@ -816,7 +778,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
           df[[cl]] <- tryCatch(methods::as(df[[cl]], cls), error = function(e) df[[cl]])
         }
       }
-      assign(nm, renumber(iphra_display_frame(df)), envir = work)
+      assign(nm, renumber(phrshiny::phr_display_frame(df)), envir = work)
       NULL
     }
 
@@ -849,7 +811,7 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
     # Working (edited) DAP if present, otherwise the stored one.
     export_dap_df <- function(obj, nm) {
       df <- working_dap(obj, nm) %||% dap_df_of(obj)
-      if (is.null(df)) data.frame() else iphra_display_frame(as.data.frame(df))
+      if (is.null(df)) data.frame() else phrshiny::phr_display_frame(as.data.frame(df))
     }
 
     dap_sheets <- function(an) {
@@ -915,11 +877,11 @@ mod_analysis_quant_server <- function(id, lang_r = function() "en") {
         x <- readRDS(path)
         if (is.data.frame(x)) x <- list(Results = x)
         if (!is.list(x)) stop("The RDS file must contain a data frame or a list.")
-        flat <- iphra_flatten_items(x)
+        flat <- phrshiny::phr_flatten_items(x)
         if (is.null(names(flat)) || !length(flat)) stop("The RDS file is empty.")
         return(flat)
       }
-      iphra_read_import_file(path, name)
+      phrshiny::phr_read_import_file(path, name)
     }
 
     shiny::observeEvent(input$res_file, {

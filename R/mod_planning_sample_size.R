@@ -410,7 +410,7 @@ mod_planning_sample_size_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    protocol_r <- phr_get_module_reactive("protocol", session)
+    protocol_r <- phrshiny::phr_get_module_reactive("protocol", session)
 
     # INITIALIZATION
 
@@ -651,7 +651,7 @@ mod_planning_sample_size_server <- function(id) {
           member = "calculate_sample_sizes"
         )
 
-        phr_touch_module(module_name = "protocol", session = session)
+        phrshiny::phr_touch_module(module_name = "protocol", session = session)
 
         phrutils::phr_message("New sample added successfully.", origin = "Sample Module: Add Sample")
 
@@ -675,7 +675,7 @@ mod_planning_sample_size_server <- function(id) {
         tbl <- samples()
         if (is.null(tbl) || nrow(tbl) == 0) return(NULL)
         }, step = "mod_planning_sample_size_server/unknown/Validation")
-        if (iphra_failed(result)) return(result)
+        if (phrutils::phr_failed(result)) return(result)
 
         # 2️⃣ CORE LOGIC
 
@@ -691,7 +691,7 @@ mod_planning_sample_size_server <- function(id) {
           selected = sel
         )
         }, step = "mod_planning_sample_size_server/unknown/Core Logic")
-        if (iphra_failed(result)) return(result)
+        if (phrutils::phr_failed(result)) return(result)
 
 
 },
@@ -739,7 +739,7 @@ mod_planning_sample_size_server <- function(id) {
             strata_name = input$remove_target
           )
 
-          phr_touch_module(module_name = "protocol", session = session)
+          phrshiny::phr_touch_module(module_name = "protocol", session = session)
 
         }, step = "mod_planning_sample_size_server/observeEvent_remove_sample/Core Logic")
         if (phrutils::phr_failed(result)) return(result)
@@ -805,7 +805,7 @@ mod_planning_sample_size_server <- function(id) {
         member = "calculate_sample_sizes"
       )
 
-      phr_touch_module(module_name = "protocol", session = session)
+      phrshiny::phr_touch_module(module_name = "protocol", session = session)
 
     })
 
@@ -847,7 +847,7 @@ mod_planning_sample_size_server <- function(id) {
         # --- Future: Store result in session state ---
         # session$userData$project$sample$household <- sample
         }, step = "mod_planning_sample_size_server/observeEvent_pop_calculate/Core Logic")
-        if (iphra_failed(result)) return(result)
+        if (phrutils::phr_failed(result)) return(result)
 
       }, on_error = "warn",
       origin = phrutils::phr_txt("Planning: Household Sample"),
@@ -1096,7 +1096,7 @@ mod_planning_sample_size_server <- function(id) {
           value = imported_df
         )
 
-        phr_touch_module(
+        phrshiny::phr_touch_module(
           module_name = "protocol",
           session = session
         )
@@ -1173,7 +1173,7 @@ mod_planning_sample_size_server <- function(id) {
           paste0(phrutils::phr_txt("Validate"), ": ", phrutils::phr_txt("sampling frame is valid")),
           type = "message")
       }
-      phr_touch_module(module_name = "protocol", session = session)
+      phrshiny::phr_touch_module(module_name = "protocol", session = session)
     })
 
     # ▶️ OBSERVE - MARK COMPLETE ####
@@ -1240,7 +1240,7 @@ mod_planning_sample_size_server <- function(id) {
           member = "..log_df",
           value = updated_frame)
 
-        phr_touch_module(
+        phrshiny::phr_touch_module(
           module_name = "protocol",
           session = session
           )

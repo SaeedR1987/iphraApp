@@ -5,3 +5,8 @@
 
 # Canonical file extension for iphraApp project files.
 .FILE_EXT <- "iphra"
+
+# Null-coalescing operator used across the app.
+`%||%` <- function(x, y) {
+  if (is.null(x)) y else x
+}

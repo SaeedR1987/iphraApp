@@ -27,12 +27,6 @@ app_ui <- function(request) {
       });
     ")),
       tags$style(HTML("
-          .language-switcher .form-group {
-            margin-bottom: 0;
-          }
-          .language-switcher select {
-            padding: 2px 6px;
-          }
           /* Dropdown submenu styles for nested menus */
           .dropdown-submenu {
             position: relative;
@@ -132,22 +126,7 @@ app_ui <- function(request) {
                      tags$span(class = "glyphicon glyphicon-time", `aria-hidden` = "true"),
                      class = "btn-default btn-sm phr-header__activity",
                      title = "Recent activity", `aria-label` = "Recent activity"),
-        div(
-          class = "language-switcher",
-          selectInput(
-            inputId = "global_language",
-            label = NULL,
-            choices = c(
-              "English"  = "en",
-              "Fran\u00e7ais" = "fr",
-              "Espa\u00f1ol"  = "es",
-              "\u0627\u0644\u0639\u0631\u0628\u064a\u0629" = "ar"
-            ),
-            selected = lang,
-            selectize = FALSE,
-            width = "120px"
-          )
-        )
+        phrshiny::phr_language_selector("global_language", selected = lang)
       )
     ),
 
@@ -164,46 +143,7 @@ app_ui <- function(request) {
     # tabset below, so tab values and server behaviour are unchanged.
     div(
       class = "phr-shell",
-      tags$nav(
-        id = "phr_sidebar", class = "phr-sidebar", `aria-label` = "Assessment steps",
-        tags$button(
-          type = "button", id = "phr_sidebar_toggle", class = "phr-sidebar__toggle",
-          `aria-label` = "Collapse or expand sidebar", `aria-expanded` = "true",
-          tags$span(class = "glyphicon glyphicon-menu-hamburger", `aria-hidden` = "true")
-        ),
-        tags$ul(
-          class = "phr-sidebar__list",
-          lapply(iphra_sidebar_items(), function(item) {
-            steps <- iphra_workflow_steps()
-            link <- function(v, icon = steps[[v]]$icon) {
-              tags$a(
-                href = "#", class = "phr-sidebar__link",
-                `data-phr-tab` = v, `data-phr-label-from` = paste0("tab_title_", v),
-                tags$span(class = paste("glyphicon", icon), `aria-hidden` = "true"),
-                tags$span(class = "phr-sidebar__label")
-              )
-            }
-            if (is.null(item$children)) {
-              tags$li(link(item$value))
-            } else {
-              tags$li(
-                class = "phr-sidebar__group open",
-                tags$button(
-                  type = "button", class = "phr-sidebar__link phr-sidebar__group-toggle",
-                  `data-phr-label-from` = paste0("tab_title_", item$value),
-                  `aria-expanded` = "true",
-                  tags$span(class = paste("glyphicon", item$icon), `aria-hidden` = "true"),
-                  tags$span(class = "phr-sidebar__label"),
-                  tags$span(class = "glyphicon glyphicon-chevron-down phr-sidebar__chevron",
-                            `aria-hidden` = "true")
-                ),
-                tags$span(class = "sr-only", textOutput(paste0("tab_title_", item$value), inline = TRUE)),
-                tags$ul(class = "phr-sidebar__sub", lapply(item$children, function(v) tags$li(link(v))))
-              )
-            }
-          })
-        )
-      ),
+      phrshiny::phr_workflow_sidebar_ui(iphra_workflow(), label = "Assessment steps"),
       div(class = "phr-workspace",
     fluidPage(
       tags$head(tags$title("IPHRA")),
@@ -217,12 +157,12 @@ app_ui <- function(request) {
 
         # ── 1. Goals ────────────────────────────────────────────────────
         tabPanel(textOutput("tab_title_goals", inline = TRUE), value = "goals",
-                 mod_goals_ui("goals")),
+                 phrshiny::mod_phr_goals_ui("goals", config = iphra_goals_config())),
 
         # ── 2. Tools ────────────────────────────────────────────────
         tabPanel(textOutput("tab_title_tools", inline = TRUE), value = "tools",
 
-                 mod_tools_master_ui("tools_master"),
+                 phrshiny::mod_phr_tools_master_ui("tools_master", tools = iphra_tool_definitions()),
                  # Row height is set by the Tool Preview; the tool tabs fill
                  # that height (absolutely positioned) and scroll vertically.
                  shiny::div(
@@ -236,7 +176,7 @@ app_ui <- function(request) {
                    ),
                    shiny::div(
                      style = "flex:1 1 0; min-width:0;",
-                     mod_tools_preview_ui("tools_preview")
+                     phrshiny::mod_phr_tools_preview_ui("tools_preview")
                    )
                  ),
 
@@ -250,18 +190,18 @@ app_ui <- function(request) {
 
         # ── 4+. Placeholder steps (modules to be added) ─────────────────
         tabPanel(textOutput("tab_title_import", inline = TRUE), value = "import",
-                 mod_data_import_ui("data_import")),
+                 phrshiny::mod_phr_data_import_ui("data_import")),
         tabPanel(textOutput("tab_title_standardization", inline = TRUE), value = "standardization",
-                 mod_data_standardization_ui("data_standardization")),
+                 phrshiny::mod_phr_data_standardization_ui("data_standardization")),
         tabPanel(textOutput("tab_title_quality", inline = TRUE), value = "quality",
-                 mod_data_quality_ui("data_quality")),
+                 phrshiny::mod_phr_data_quality_ui("data_quality")),
         tabPanel(textOutput("tab_title_cleaning", inline = TRUE), value = "cleaning",
-                 mod_data_cleaning_ui("data_cleaning")),
+                 phrshiny::mod_phr_data_cleaning_ui("data_cleaning")),
         tabPanel(textOutput("tab_title_analysis_quant", inline = TRUE), value = "analysis_quant",
                  mod_analysis_quant_ui("analysis_quant")),
-        iphra_placeholder_tab("analysis_qual"),
-        iphra_placeholder_tab("analysis_integrated"),
-        iphra_placeholder_tab("reporting")
+        phrshiny::phr_workflow_placeholder_tab("analysis_qual"),
+        phrshiny::phr_workflow_placeholder_tab("analysis_integrated"),
+        phrshiny::phr_workflow_placeholder_tab("reporting")
 
       )
     )
@@ -430,11 +370,11 @@ iphra_menu_ui <- function(lang = "en") {
                                                  tags$ul(class = "dropdown-menu",
                                                          tags$li(tags$a(href = "#",
                                                                         id = "import_csv_btn",
-                                                                        onclick = "iphraImportFile('.csv,.txt'); return false;",
+                                                                        onclick = "phrImportFile('.csv,.txt'); return false;",
                                                                         phrutils::phr_txt("Import CSV", lang = lang))),
                                                          tags$li(tags$a(href = "#",
                                                                         id = "import_xlsx_btn",
-                                                                        onclick = "iphraImportFile('.xlsx,.xls,.xlsm'); return false;",
+                                                                        onclick = "phrImportFile('.xlsx,.xls,.xlsm'); return false;",
                                                                         phrutils::phr_txt("Import Excel", lang = lang))),
                                                          tags$li(tags$a(href = "#",
                                                                         id = "import_kobo_btn",

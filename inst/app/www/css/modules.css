@@ -3,7 +3,6 @@
 .phr-calc-panel { padding: var(--phr-space-3) var(--phr-space-4); font-size: var(--phr-text-sm); }
 .phr-calc-col { min-width: 0; }
 
-.iphra-preset-btn { display: block; width: 100%; margin: 0 0 6px 0; white-space: normal; }
 .phr-section-title {
   font-size: var(--phr-text-lg); font-weight: 600;
   margin: 0 0 var(--phr-space-3);
@@ -73,6 +72,3 @@
 #data_import-toolbar .btn, .phr-toolbar .btn { font-size: 13px; }
 
 /* Goals > Objectives presets and indicator lists */
-.iphra-goals-preset-btn { font-size: 11px; padding: 5px 6px; }
-.iphra-goals-lists > [class*="col-sm-"] { padding-left: 5px; padding-right: 5px; }
-.iphra-goals-lists .rank-list-item { font-size: 12px; }

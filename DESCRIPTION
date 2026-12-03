@@ -29,18 +29,15 @@ Imports:
     rlang,
     sf,
     shiny,
-    shinyBS,
     shinyFiles,
-    shinydashboard,
     shinyjs,
     shinyWidgets,
     sortable,
-    writexl,
-    zip
+    writexl
 Remotes:
     impact-initiatives/public_health_resources,
     impact-initiatives/phrutils,
-    SaeedR1987/phr_shiny@restructure/phrshiny-package
+    phrshiny=impact-initiatives/phr_shiny@develop
 Encoding: UTF-8
 LazyData: true
 Config/roxygen2/version: 8.1.0

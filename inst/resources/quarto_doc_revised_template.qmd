@@ -279,10 +279,24 @@ iphra_dap_flextable <- function(
     page_width = 6.5   # default usable width in inches
 ) {
 
-  colnames(tbl) <- c(
+  if (is.list(tbl) && !is.data.frame(tbl)) {
+    tbl <- tryCatch(as.data.frame(tbl, stringsAsFactors = FALSE), error = function(e) NULL)
+  }
+
+  expected_cols <- c(
     "Research Question", "Indicator Name", "Disaggregation",
     "Question", "Responses", "Data Collection Level"
   )
+
+  # Guard: NULL, non-data-frame, or wrong-width input -> safe zero-row table
+  if (!is.data.frame(tbl) || ncol(tbl) != length(expected_cols)) {
+    tbl <- as.data.frame(
+      stats::setNames(rep(list(character(0)), length(expected_cols)), expected_cols),
+      check.names = FALSE, stringsAsFactors = FALSE
+    )
+  }
+
+  colnames(tbl) <- expected_cols
 
   ft <- flextable::flextable(tbl)
 

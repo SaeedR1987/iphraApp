@@ -936,10 +936,10 @@ IPHRAProtocol <- R6::R6Class(
       }
 
       hh_codes <- tryCatch(
-        self$call(
+        self$get(
           field = "tools",
           role = "household",
-          member = "get_indicator_codes"
+          member = ".selected_indicator_codes"
         ),
         error = function(e) character(0)
       )
@@ -1647,10 +1647,10 @@ IPHRAProtocol <- R6::R6Class(
 
     ..build_kii_obs_tool_table = function(role, tool_label, ib, ob) {
       indicator_codes <- tryCatch(
-        self$call(
+        self$get(
           field = "tools",
           role = role,
-          member = "get_indicator_codes"
+          member = ".selected_indicator_codes"
         ),
         error = function(e) character(0)
       )

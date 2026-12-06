@@ -1,0 +1,10 @@
+/*
+ * iphraApp theme. Loaded AFTER phrshiny's CSS (see app_context()$theme).
+ *
+ * 1. Re-brand by overriding design tokens (no selectors needed), e.g.:
+ *      :root { --phr-primary: #1B5E9A; --phr-primary-dark: #134670; }
+ *    iphraApp uses phrshiny's default palette, so nothing is overridden.
+ *
+ * 2. Style iphraApp-only elements below. Prefix classes with `iphra-`, never
+ *    `phr-`, and avoid !important (load order is enough).
+ */

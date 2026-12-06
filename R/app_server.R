@@ -24,20 +24,10 @@ app_server <- function(input, output, session) {
     session = session
   )
 
-  shinyFiles::shinyFileSave(
-    input,
-    "save_project",
-    roots = volumes,
-    session = session
-  )
-
-
-
   output$app_menu <- renderUI(iphra_menu_ui(lang_r()))
-  output$app_title <- renderText(phrutils::phr_txt(
-    "Integrated Public Health Rapid Assessment (IPHRA) App", lang = lang_r()
-  ))
-  data_config <- iphra_data_config()
+  ctx <- app_context()  # app identity and settings: see R/app_context.R
+  output$app_title <- renderText(phrutils::phr_txt(ctx$title, lang = lang_r()))
+  data_config <- app_data_config()
   phrshiny::mod_phr_data_import_server("data_import", data_config, lang_r)
 
   phrshiny::mod_phr_data_standardization_server("data_standardization", data_config, lang_r)
@@ -46,25 +36,19 @@ app_server <- function(input, output, session) {
 
   phrshiny::mod_phr_data_cleaning_server("data_cleaning", lang_r)
 
-  mod_analysis_quant_server("analysis_quant", lang_r)
+  phrshiny::mod_phr_analysis_quant_server("analysis_quant", lang_r)
 
+  save_project <- phrshiny::phr_project_files_server(
+    input, session,
+    file_ext = ctx$file_ext, file_version = ctx$file_version, volumes = volumes
+  )
   phrshiny::phr_shell_server(
     input, session,
-    save_project = iphra_save_project_file,
-    log_prefix = "iphra_logs_",
-    about_title = "About IPHRA",
-    about = function() {
-      tagList(
-        h3("IPHRA - Integrated Public Health Risk Assessment"),
-        p(phrutils::phr_txt("Version: 0.0.0.9000")),
-        p(phrutils::phr_txt("A Shiny application for conducting Integrated Public Health Risk Assessments.")),
-        hr(),
-        p(tags$strong(phrutils::phr_txt("Author:")), " Saeed Rahman"),
-        p(tags$strong(phrutils::phr_txt("License:")), " CC BY 4.0"),
-        hr(),
-        p(phrutils::phr_txt("Provides tools for survey design, data collection monitoring, quality assurance, data cleaning, analysis, and reporting for multi-sectoral humanitarian health assessments."))
-      )
-    }
+    save_project = save_project,
+    log_prefix = ctx$log_prefix,
+    about_title = ctx$about_title,
+    about = ctx$about,
+    lang_r = lang_r
   )
   # ────────────────────────────────────────────────────────────────────────────
   # MODULE SERVERS
@@ -76,33 +60,30 @@ app_server <- function(input, output, session) {
 
   # ---- Initialize Session State ----
   phrshiny::phr_echo_notifications(prod = golem::app_prod())
-  iphra_check_phr_api()
+  phrshiny::phr_check_api(ctx$api_requirements, ctx$api_init_checks, ctx$app_label)
 
   phrshiny::phr_configure_session(
-    app_package = "iphraApp",
-    settings = list(livelihoods_mapping = iphra_default_livelihoods_mapping()),
+    app_package = ctx$app_package,
+    settings = ctx$settings(),
+    livelihoods = ctx$livelihoods,
     alias_module = "protocol"
   )
 
-  iphra_session <- phrshiny::phr_startup_guard(app_label = "iphraApp", expr = 
-    phrshiny::phr_init_session(session, project_name = "IPHRA"),
+  iphra_session <- phrshiny::phr_startup_guard(app_label = ctx$app_label, expr = 
+    phrshiny::phr_init_session(session, project_name = ctx$project_name),
     stage = "init_session", session = session
   )
 
-  phrshiny::phr_startup_guard(app_label = "iphraApp", expr = 
+  phrshiny::phr_startup_guard(app_label = ctx$app_label, expr = 
     phrshiny::phr_set_module(module_name = "protocol",
-               module_object = IPHRAProtocol$new(
-                 assessment_title = "IPHRA",
-                 country_name = "TBD",
-                 month_year = "2026-01-01"
-               ),
+               module_object = ctx$new_protocol(),
                session = session),
     stage = "IPHRAProtocol$new / set_module", session = session
   )
 
   protocol_r <- phrshiny::phr_get_module_reactive("protocol", session)
 
-  phrshiny::phr_workflow_server(input, output, session, iphra_workflow(), iphra_session, lang_r,
+  phrshiny::phr_workflow_server(input, output, session, app_workflow(), iphra_session, lang_r,
     group_titles = c(analysis = "Data Analysis"))
 
 
@@ -214,14 +195,14 @@ app_server <- function(input, output, session) {
 
   # GOALS AND OBJECTIVES ####
 
-  phrshiny::mod_phr_goals_server("goals", config = iphra_goals_config())
+  phrshiny::mod_phr_goals_server("goals", config = app_goals_config())
 
   # TOOLS ####
 
-  phrshiny::mod_phr_tools_master_server("tools_master", tools = iphra_tool_definitions(), editors_config = iphra_tools_editors_config(), export_prefix = "iphra_tools", active_tab = shiny::reactive(input$tool_tabs))
-  phrshiny::mod_phr_tools_preview_server("tools_preview", tools = iphra_tool_definitions(), active_tab = shiny::reactive(input$tool_tabs))
+  phrshiny::mod_phr_tools_master_server("tools_master", tools = app_tool_definitions(), editors_config = app_tools_editors_config(), export_prefix = "iphra_tools", active_tab = shiny::reactive(input$tool_tabs))
+  phrshiny::mod_phr_tools_preview_server("tools_preview", tools = app_tool_definitions(), active_tab = shiny::reactive(input$tool_tabs))
 
-  tool_specs <- iphra_tool_picker_specs()
+  tool_specs <- app_tool_picker_specs()
   for (sp in tool_specs) {
     phrshiny::mod_phr_tool_picker_server(
       sp$id, role = sp$role, present_field = sp$present_field,
@@ -235,7 +216,8 @@ app_server <- function(input, output, session) {
 
   # PLANNING ####
 
-  mod_planning_sample_size_server("planning_sample_size")
+  phrshiny::mod_phr_planning_sample_size_server("planning_sample_size", lang_r = lang_r,
+                                                complete_rv = app_planning_complete_rv)
 
   # TOOLs TAB ####
 
@@ -283,98 +265,5 @@ app_server <- function(input, output, session) {
   observeEvent(input$tool_tabs, {
     selected_tool_tab(input$tool_tabs)
   })
-
-  # PROJECT FILE MANAGEMENT ####
-
-  # ---- Save Project Handler ----
-  # The "Save Project" and "Save Project As..." menu items in app_ui.R click
-  # a hidden shinyFiles::shinySaveButton (id = "save_project"), which opens
-  # the shinyFiles save dialog. When the user confirms a destination,
-  # `input$save_project` transitions to a completed state and this observer
-  # writes the current session state to a `.iphra` file at that path via
-  # iphra_save_project_file().
-  observeEvent(input$save_project, {
-    phrutils::phr_try({
-      save_path <- shinyFiles::parseSavePath(
-        volumes,
-        input$save_project
-      )
-
-      # Ignore the initial / "select" state emitted by shinySaveButton before
-      # the user has actually confirmed a filename in the save dialog.
-      req(nrow(save_path) > 0)
-
-      outfile <- save_path$datapath[1]
-
-      phrutils::phr_message(
-        phrutils::phr_txt("Save project initiated."),
-        origin = phrutils::phr_txt("Project File Manager")
-      )
-
-      written_path <- iphra_save_project_file(outfile, session = session)
-
-      phrutils::phr_message(
-        paste(phrutils::phr_txt("Project saved to:"), written_path),
-        origin = phrutils::phr_txt("Project File Manager")
-      )
-
-      showNotification(
-        paste(phrutils::phr_txt("Project saved to:"), written_path),
-        type = "message",
-        duration = 6
-      )
-    },
-    on_error = "warn",
-    origin = phrutils::phr_txt("Project File Manager: Save"),
-    hint = phrutils::phr_txt("Check file permissions and session state if save fails.")
-    )
-  })
-
-  # ---- Load Project Handler ----
-  # The "Open Project" menu item is a shiny::fileInput (id =
-  # "load_project_file") restricted to `.iphra` files. When the user picks a
-  # file, `input$load_project_file` becomes a data frame with a `datapath`
-  # column pointing to the uploaded copy; iphra_load_project_file() reads
-  # that copy and reinitializes the current session's serializable state.
-  observeEvent(input$load_project_file, {
-    phrutils::phr_try({
-      req(input$load_project_file)
-
-      phrutils::phr_message(
-        phrutils::phr_txt("Load project initiated."),
-        origin = phrutils::phr_txt("Project File Manager")
-      )
-
-      file_path <- input$load_project_file$datapath
-
-      if (!file.exists(file_path)) {
-        phrutils::phr_error(
-          phrutils::phr_txt("Selected file does not exist."),
-          origin = phrutils::phr_txt("Project File Manager")
-        )
-        return(NULL)
-      }
-
-      iphra_load_project_file(file_path, session = session)
-
-      phrutils::phr_message(
-        paste(phrutils::phr_txt("Project loaded:"), iphra_session$get_project_name()),
-        origin = phrutils::phr_txt("Project File Manager")
-      )
-
-      showNotification(
-        paste(phrutils::phr_txt("Project loaded:"), iphra_session$get_project_name()),
-        type = "message",
-        duration = 6
-      )
-    },
-    on_error = "warn",
-    origin = phrutils::phr_txt("Project File Manager: Load"),
-    hint = phrutils::phr_txt("Ensure file is a valid IPHRA project file (.iphra).")
-    )
-  })
-
-
-
 
 }

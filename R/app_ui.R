@@ -143,7 +143,7 @@ app_ui <- function(request) {
     # tabset below, so tab values and server behaviour are unchanged.
     div(
       class = "phr-shell",
-      phrshiny::phr_workflow_sidebar_ui(iphra_workflow(), label = "Assessment steps"),
+      phrshiny::phr_workflow_sidebar_ui(app_workflow(), label = "Assessment steps"),
       div(class = "phr-workspace",
     fluidPage(
       tags$head(tags$title("IPHRA")),
@@ -157,12 +157,12 @@ app_ui <- function(request) {
 
         # ── 1. Goals ────────────────────────────────────────────────────
         tabPanel(textOutput("tab_title_goals", inline = TRUE), value = "goals",
-                 phrshiny::mod_phr_goals_ui("goals", config = iphra_goals_config())),
+                 phrshiny::mod_phr_goals_ui("goals", config = app_goals_config())),
 
         # ── 2. Tools ────────────────────────────────────────────────
         tabPanel(textOutput("tab_title_tools", inline = TRUE), value = "tools",
 
-                 phrshiny::mod_phr_tools_master_ui("tools_master", tools = iphra_tool_definitions()),
+                 phrshiny::mod_phr_tools_master_ui("tools_master", tools = app_tool_definitions()),
                  # Row height is set by the Tool Preview; the tool tabs fill
                  # that height (absolutely positioned) and scroll vertically.
                  shiny::div(
@@ -185,7 +185,7 @@ app_ui <- function(request) {
         # ── 3. Sample Size and Planning ─────────────────────────────────────────────────
         # Planning ####
         tabPanel(textOutput("tab_title_planning", inline = TRUE), value = "planning",
-                 mod_planning_sample_size_ui("planning_sample_size")
+                 phrshiny::mod_phr_planning_sample_size_ui("planning_sample_size")
         ),
 
         # ── 4+. Placeholder steps (modules to be added) ─────────────────
@@ -198,7 +198,7 @@ app_ui <- function(request) {
         tabPanel(textOutput("tab_title_cleaning", inline = TRUE), value = "cleaning",
                  phrshiny::mod_phr_data_cleaning_ui("data_cleaning")),
         tabPanel(textOutput("tab_title_analysis_quant", inline = TRUE), value = "analysis_quant",
-                 mod_analysis_quant_ui("analysis_quant")),
+                 phrshiny::mod_phr_analysis_quant_ui("analysis_quant")),
         phrshiny::phr_workflow_placeholder_tab("analysis_qual"),
         phrshiny::phr_workflow_placeholder_tab("analysis_integrated"),
         phrshiny::phr_workflow_placeholder_tab("reporting")
@@ -237,7 +237,7 @@ app_ui <- function(request) {
         label = "Save Project",
         title = "Save IPHRA Project",
         filename = "IPHRA_Project",
-        filetype = list(iphra = "iphra")
+        filetype = stats::setNames(list(app_context()$file_ext), app_context()$file_ext)
       )
     ),
 
@@ -266,7 +266,7 @@ golem_add_external_resources <- function() {
 	)
 
 	tags$head(
-		phrshiny::phr_use_assets(),
+		phrshiny::phr_use_assets(theme = app_context()$theme$css, vars = app_context()$theme$vars),
 		favicon(),
 		bundle_resources(
 			path = app_sys("app/www"),
@@ -311,7 +311,7 @@ iphra_menu_ui <- function(lang = "en") {
                                              shiny::fileInput(
                                                "load_project_file",
                                                label = NULL,
-                                               accept = c(".iphra"),
+                                               accept = paste0(".", app_context()$file_ext),
                                                buttonLabel = phrutils::phr_txt("Open Project", lang = lang),
                                                placeholder = phrutils::phr_txt("No file selected", lang = lang)
                                              )

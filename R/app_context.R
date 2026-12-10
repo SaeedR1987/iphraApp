@@ -641,6 +641,21 @@ app_goals_state <- function(proto) {
        any = info_any || primary || secondary || sources)
 }
 
+# ---- 7a. Sample size configuration --------------------------------------------
+
+# Which sample size calculators, site/cluster and household sampling methods
+# this app offers. Edit here to change the Planning > Sample Size options.
+app_sample_size_config <- function() {
+  calculators <- phrshiny::phr_default_sample_calculators()
+  phrshiny::phr_sample_size_config(
+    calculators = calculators,
+    site_methods = phrshiny::phr_default_site_methods(),
+    hh_methods = phrshiny::phr_default_hh_methods(),
+    site_method_designs = phrshiny::phr_default_site_method_designs(),
+    selected_calculators = names(calculators)
+  )
+}
+
 # ---- 7c. Workflow definition -------------------------------------------------
 app_workflow <- function() {
   step <- phrshiny::phr_workflow_step

@@ -185,7 +185,7 @@ app_ui <- function(request) {
         # ── 3. Sample Size and Planning ─────────────────────────────────────────────────
         # Planning ####
         tabPanel(textOutput("tab_title_planning", inline = TRUE), value = "planning",
-                 phrshiny::mod_phr_planning_sample_size_ui("planning_sample_size")
+                 phrshiny::mod_phr_planning_sample_size_ui("planning_sample_size", config = app_sample_size_config())
         ),
 
         # ── 4+. Placeholder steps (modules to be added) ─────────────────

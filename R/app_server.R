@@ -217,6 +217,7 @@ app_server <- function(input, output, session) {
   # PLANNING ####
 
   phrshiny::mod_phr_planning_sample_size_server("planning_sample_size", lang_r = lang_r,
+                                                config = app_sample_size_config(),
                                                 complete_rv = app_planning_complete_rv)
 
   # TOOLs TAB ####

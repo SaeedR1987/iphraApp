@@ -939,7 +939,7 @@ IPHRAProtocol <- R6::R6Class(
         self$get(
           field = "tools",
           role = "household",
-          member = ".selected_indicator_codes"
+          member = "..selected_indicator_codes"
         ),
         error = function(e) character(0)
       )
@@ -1650,7 +1650,7 @@ IPHRAProtocol <- R6::R6Class(
         self$get(
           field = "tools",
           role = role,
-          member = ".selected_indicator_codes"
+          member = "..selected_indicator_codes"
         ),
         error = function(e) character(0)
       )

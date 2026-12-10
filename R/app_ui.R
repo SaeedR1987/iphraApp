@@ -201,7 +201,8 @@ app_ui <- function(request) {
                  phrshiny::mod_phr_analysis_quant_ui("analysis_quant")),
         phrshiny::phr_workflow_placeholder_tab("analysis_qual"),
         phrshiny::phr_workflow_placeholder_tab("analysis_integrated"),
-        phrshiny::phr_workflow_placeholder_tab("reporting")
+        tabPanel(textOutput("tab_title_reporting", inline = TRUE), value = "reporting",
+                 phrshiny::mod_phr_reporting_ui("reporting"))
 
       )
     )

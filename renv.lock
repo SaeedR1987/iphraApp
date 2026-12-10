@@ -3956,7 +3956,7 @@
     },
     "openssl": {
       "Package": "openssl",
-      "Version": "2.6.0",
+      "Version": "3.0.0",
       "Source": "Repository",
       "Type": "Package",
       "Title": "Toolkit for Encryption, Signatures and Certificates Based on OpenSSL",
@@ -4215,14 +4215,14 @@
       "Remotes": "impact-initiatives/phrutils, impact-initiatives/phrindicators",
       "Encoding": "UTF-8",
       "Config/testthat/edition": "3",
-      "Collate": "'class_asset.R' 'class_document.R' 'class_ana_framework.R' 'class_cleaning_log.R' 'class_data.R' 'class_data_analytics.R' 'class_data_analytics_demographics.R' 'class_data_analytics_fsl.R' 'class_data_analytics_general.R' 'class_data_analytics_health.R' 'class_data_analytics_mortality.R' 'class_data_analytics_nutrition.R' 'class_data_analytics_wash.R' 'class_data_analytics_women.R' 'class_data_household.R' 'class_data_individual.R' 'class_data_individual_death.R' 'class_data_individual_health.R' 'class_data_individual_nutrition.R' 'class_data_individual_water_container.R' 'class_data_individual_women.R' 'class_deletion_log.R' 'class_framework.R' 'class_household_tool.R' 'class_integrated_analysis.R' 'class_key_informant_tool.R' 'class_log.R' 'class_observation_tool.R' 'class_protocol.R' 'class_quant_data_analysis_plan_log.R' 'class_report.R' 'class_sample.R' 'class_sampling_frame.R' 'class_survey_protocol.R' 'class_tool.R' 'globals.R' 'phr-package.R' 'utils_doc_schema_handlers_iphra.R' 'utils_flextable_themes.R' 'utils_formatting.R' 'utils_framework.R' 'utils_language.R' 'utils_objective_schema.R' 'utils_objectives.R' 'utils_protocol.R' 'utils_quality_analyisis_outputs.R' 'utils_quality_tests.R' 'utils_quant_data_analysis.R' 'utils_sample_drawing.R' 'utils_sample_size.R' 'utils_sampling_frame.R' 'utils_tool_selection.R' 'utils_tools_validation.R'",
-      "Config/roxygen2/version": "8.1.1",
+      "Collate": "'class_asset.R' 'class_document.R' 'class_ana_framework.R' 'class_cleaning_log.R' 'class_data.R' 'class_data_analytics.R' 'class_data_analytics_demographics.R' 'class_data_analytics_fsl.R' 'class_data_analytics_general.R' 'class_data_analytics_health.R' 'class_data_analytics_mortality.R' 'class_data_analytics_nutrition.R' 'class_data_analytics_wash.R' 'class_data_analytics_women.R' 'class_data_household.R' 'class_data_individual.R' 'class_data_individual_death.R' 'class_data_individual_health.R' 'class_data_individual_nutrition.R' 'class_data_individual_water_container.R' 'class_data_individual_women.R' 'class_deletion_log.R' 'class_framework.R' 'class_household_tool.R' 'class_key_informant_tool.R' 'class_log.R' 'class_observation_tool.R' 'class_protocol.R' 'class_quant_data_analysis_plan_log.R' 'class_report.R' 'class_sample.R' 'class_sampling_frame.R' 'class_survey_protocol.R' 'class_tool.R' 'globals.R' 'phr-package.R' 'utils_doc_schema_handlers_iphra.R' 'utils_flextable_themes.R' 'utils_formatting.R' 'utils_framework.R' 'utils_language.R' 'utils_objective_schema.R' 'utils_objectives.R' 'utils_protocol.R' 'utils_quality_analyisis_outputs.R' 'utils_quality_tests.R' 'utils_quant_data_analysis.R' 'utils_sample_drawing.R' 'utils_sample_size.R' 'utils_sampling_frame.R' 'utils_tool_selection.R' 'utils_tools_validation.R'",
+      "Config/roxygen2/version": "8.1.2",
       "RemoteType": "github",
       "RemoteHost": "api.github.com",
       "RemoteRepo": "public_health_resources",
       "RemoteUsername": "impact-initiatives",
       "RemoteRef": "HEAD",
-      "RemoteSha": "d6a4efca91d3a0405609e6dce415690e12a8ceac",
+      "RemoteSha": "c534dabf176dc5abaabf2812507d25bd354dfb94",
       "NeedsCompilation": "no",
       "Author": "Saeed Rahman [aut, cre]",
       "Maintainer": "Saeed Rahman <saeed.rahman0@gmail.com>"
@@ -4313,7 +4313,7 @@
       "RemoteRepo": "phr_shiny",
       "RemoteUsername": "impact-initiatives",
       "RemoteRef": "HEAD",
-      "RemoteSha": "17912ed813597e6fdbdda004b48fbe14aeb04f6f",
+      "RemoteSha": "946afb0a966c59c767875a9f8c81c8ab197d2c27",
       "NeedsCompilation": "no",
       "Author": "Saeed Rahman [aut, cre]",
       "Maintainer": "Saeed Rahman <saeed.rahman@reach-initiative.org>",
@@ -4946,7 +4946,7 @@
     },
     "ragg": {
       "Package": "ragg",
-      "Version": "1.5.2",
+      "Version": "1.6.0",
       "Source": "Repository",
       "Type": "Package",
       "Title": "Graphic Devices Based on AGG",
@@ -4957,8 +4957,8 @@
       "URL": "https://ragg.r-lib.org, https://github.com/r-lib/ragg",
       "BugReports": "https://github.com/r-lib/ragg/issues",
       "Imports": [
-        "systemfonts (>= 1.0.3)",
-        "textshaping (>= 0.3.0)"
+        "systemfonts (>= 1.3.3)",
+        "textshaping (>= 1.0.5.9000)"
       ],
       "Suggests": [
         "covr",
@@ -4975,11 +4975,11 @@
       "Config/testthat/edition": "3",
       "Config/usethis/last-upkeep": "2025-04-25",
       "Encoding": "UTF-8",
-      "RoxygenNote": "7.3.3",
       "SystemRequirements": "freetype2, libpng, libtiff, libjpeg, libwebp, libwebpmux",
+      "Config/roxygen2/version": "8.1.2",
       "NeedsCompilation": "yes",
       "Author": "Thomas Lin Pedersen [cre, aut] (ORCID: <https://orcid.org/0000-0002-5147-4711>), Maxim Shemanarev [aut, cph] (Author of AGG), Tony Juricic [ctb, cph] (Contributor to AGG), Milan Marusinec [ctb, cph] (Contributor to AGG), Spencer Garrett [ctb] (Contributor to AGG), Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)",
-      "Repository": "CRAN"
+      "Repository": "RSPM"
     },
     "rappdirs": {
       "Package": "rappdirs",

@@ -123,8 +123,7 @@ IPHRAProtocol <- R6::R6Class(
         assessment_title = assessment_title,
         country_name = country_name,
         month_year = month_year,
-        framework_type = "ana",
-        reference_doc_filename = "reach_tor_iphra_template.docx"
+        framework_type = "ana"
       )
 
       self$set(field = "..metadata", role = "assessment_title", value = assessment_title)

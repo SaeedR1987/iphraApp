@@ -103,7 +103,7 @@ app_context <- function() {
     api_init_checks = list(
       list(package = "phr", class = "SurveyProtocol",
            args = c("assessment_title", "country_name", "month_year",
-                    "framework_type", "reference_doc_filename"))
+                    "framework_type"))
     ),
     app_package = "iphraApp",
     app_label = "iphraApp",
@@ -136,7 +136,8 @@ app_context <- function() {
       ),
       categories = c("livestock", "agriculture", "child-related", "asset-selling", "none")
     ),
-    new_protocol = function() app_new_protocol()
+    new_protocol = function() app_new_protocol(),
+    new_report = function(protocol = NULL) IPHRAReport$new(protocol = protocol)
   )
 }
 
@@ -864,7 +865,7 @@ app_workflow <- function() {
            "Combine quantitative and qualitative findings.",
            "glyphicon-th-large", placeholder = TRUE),
       step("reporting", "Reporting", "Prepare and export assessment reports.",
-           "glyphicon-file", placeholder = TRUE)
+           "glyphicon-file")
     ),
     sidebar = list(
       list(value = "goals"), list(value = "tools"), list(value = "planning"),

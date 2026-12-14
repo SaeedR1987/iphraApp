@@ -727,9 +727,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive / Random Walk",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              3 * sum(st$n_sites, na.rm = TRUE)
+              3 * sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -746,9 +746,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -765,9 +765,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -784,9 +784,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -803,9 +803,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -822,9 +822,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Transect Walk",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -841,9 +841,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Transect Walk",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -860,9 +860,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -879,9 +879,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -898,9 +898,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },

@@ -144,7 +144,7 @@ protocol$call(
   avg_travel_time = 60,
   sampling_method_site = "simple_random_even",
   sampling_method_hh = "systematic",
-  n_sites = 10
+  n_psu = 10
 )
 
 
@@ -170,7 +170,7 @@ protocol$call(
   # rate_nonresponse = 10,
   sampling_method_site = "proportional",
   sampling_method_hh = "systematic",
-  # n_sites = 30
+  # n_psu = 30
 )
 
 protocol$call(
@@ -188,7 +188,7 @@ protocol$call(
   rate_indicator = "crude_death_rate",
   sampling_method_site = "cluster",
   sampling_method_hh = "rlc",
-  n_sites = 10
+  n_psu = 10
 )
 
 protocol$call(

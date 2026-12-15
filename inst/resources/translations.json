@@ -68,7 +68,16 @@
     "define_the_assessment_goals_and_objectives_then_choose_the_tools_to_use": "Define the assessment goals and objectives, then choose the tools to use.",
     "add_the_data_collection_tools_you_need_then_plan_the_sample": "Add the data collection tools you need, then plan the sample.",
     "plan_the_sample_size_and_field_days_then_save_from_the_file_menu": "Plan the sample size and field days, then save from the File menu.",
-    "planning_and_sampling": "Planning and Sampling"
+    "planning_and_sampling": "Planning and Sampling",
+    "anaframework_master_objectives_schema_loaded_nrow_objectives_rows": "ANAFramework: master objectives schema loaded ({nrow(objectives)} rows).",
+    "anaframework_reference_objectives_xlsx_could_not_be_loaded_master_objectives_schema_is_null": "ANAFramework: reference_objectives.xlsx could not be loaded; master_objectives_schema is NULL.",
+    "ensure_reference_objectives_xlsx_is_present_in_the_package_resources_folder": "Ensure reference_objectives.xlsx is present in the package resources folder.",
+    "anaframework_indicator_bank_loaded_nrow_indicators_rows": "ANAFramework: indicator bank loaded ({nrow(indicators)} rows).",
+    "anaframework_reference_indicator_bank_xlsx_could_not_be_loaded_master_indicator_bank_is_null": "ANAFramework: reference_indicator_bank.xlsx could not be loaded; master_indicator_bank is NULL.",
+    "ensure_reference_indicator_bank_xlsx_is_present_in_the_package_resources_folder": "Ensure reference_indicator_bank.xlsx is present in the package resources folder.",
+    "anaframework_master_svg_loaded_from_ana_framework_svg": "ANAFramework: master SVG loaded from ana_framework.svg.",
+    "anaframework_ana_framework_svg_could_not_be_found_master_svg_is_null": "ANAFramework: ana_framework.svg could not be found; master_svg is NULL.",
+    "ensure_ana_framework_svg_is_present_in_the_package_resources_folder": "Ensure ana_framework.svg is present in the package resources folder."
   },
   "fr": {
     "new_project": "Nouveau projet",
@@ -139,7 +148,16 @@
     "define_the_assessment_goals_and_objectives_then_choose_the_tools_to_use": "Définissez les buts et objectifs de l'évaluation, puis choisissez les outils à utiliser.",
     "add_the_data_collection_tools_you_need_then_plan_the_sample": "Ajoutez les outils de collecte de données nécessaires, puis planifiez l'échantillon.",
     "plan_the_sample_size_and_field_days_then_save_from_the_file_menu": "Planifiez la taille de l'échantillon et les jours de terrain, puis enregistrez depuis le menu Fichier.",
-    "planning_and_sampling": "Planification et échantillonnage"
+    "planning_and_sampling": "Planification et échantillonnage",
+    "anaframework_master_objectives_schema_loaded_nrow_objectives_rows": "ANAFramework : schéma maître des objectifs chargé ({nrow(objectives)} lignes).",
+    "anaframework_reference_objectives_xlsx_could_not_be_loaded_master_objectives_schema_is_null": "ANAFramework : reference_objectives.xlsx n'a pas pu être chargé ; master_objectives_schema est NULL.",
+    "ensure_reference_objectives_xlsx_is_present_in_the_package_resources_folder": "S'assurer que reference_objectives.xlsx est présent dans le dossier de ressources du package.",
+    "anaframework_indicator_bank_loaded_nrow_indicators_rows": "ANAFramework : banque d'indicateurs chargée ({nrow(indicators)} lignes).",
+    "anaframework_reference_indicator_bank_xlsx_could_not_be_loaded_master_indicator_bank_is_null": "ANAFramework : reference_indicator_bank.xlsx n'a pas pu être chargé ; master_indicator_bank est NULL.",
+    "ensure_reference_indicator_bank_xlsx_is_present_in_the_package_resources_folder": "S'assurer que reference_indicator_bank.xlsx est présent dans le dossier de ressources du package.",
+    "anaframework_master_svg_loaded_from_ana_framework_svg": "ANAFramework : SVG maître chargé depuis ana_framework.svg.",
+    "anaframework_ana_framework_svg_could_not_be_found_master_svg_is_null": "ANAFramework : ana_framework.svg est introuvable ; master_svg est NULL.",
+    "ensure_ana_framework_svg_is_present_in_the_package_resources_folder": "S'assurer que ana_framework.svg est présent dans le dossier de ressources du package."
   },
   "es": {
     "new_project": "Nuevo proyecto",
@@ -210,7 +228,16 @@
     "define_the_assessment_goals_and_objectives_then_choose_the_tools_to_use": "Defina las metas y objetivos de la evaluación y luego elija las herramientas.",
     "add_the_data_collection_tools_you_need_then_plan_the_sample": "Agregue las herramientas de recolección de datos necesarias y luego planifique la muestra.",
     "plan_the_sample_size_and_field_days_then_save_from_the_file_menu": "Planifique el tamaño de la muestra y los días de campo, y luego guarde desde el menú Archivo.",
-    "planning_and_sampling": "Planificación y muestreo"
+    "planning_and_sampling": "Planificación y muestreo",
+    "anaframework_master_objectives_schema_loaded_nrow_objectives_rows": "ANAFramework: esquema maestro de objetivos cargado ({nrow(objectives)} filas).",
+    "anaframework_reference_objectives_xlsx_could_not_be_loaded_master_objectives_schema_is_null": "ANAFramework: no se pudo cargar reference_objectives.xlsx; master_objectives_schema es NULL.",
+    "ensure_reference_objectives_xlsx_is_present_in_the_package_resources_folder": "Asegúrese de que reference_objectives.xlsx esté presente en la carpeta de recursos del paquete.",
+    "anaframework_indicator_bank_loaded_nrow_indicators_rows": "ANAFramework: banco de indicadores cargado ({nrow(indicators)} filas).",
+    "anaframework_reference_indicator_bank_xlsx_could_not_be_loaded_master_indicator_bank_is_null": "ANAFramework: no se pudo cargar reference_indicator_bank.xlsx; master_indicator_bank es NULL.",
+    "ensure_reference_indicator_bank_xlsx_is_present_in_the_package_resources_folder": "Asegúrese de que reference_indicator_bank.xlsx esté presente en la carpeta de recursos del paquete.",
+    "anaframework_master_svg_loaded_from_ana_framework_svg": "ANAFramework: SVG maestro cargado desde ana_framework.svg.",
+    "anaframework_ana_framework_svg_could_not_be_found_master_svg_is_null": "ANAFramework: no se pudo encontrar ana_framework.svg; master_svg es NULL.",
+    "ensure_ana_framework_svg_is_present_in_the_package_resources_folder": "Asegúrese de que ana_framework.svg esté presente en la carpeta de recursos del paquete."
   },
   "ar": {
     "new_project": "مشروع جديد",
@@ -281,6 +308,15 @@
     "define_the_assessment_goals_and_objectives_then_choose_the_tools_to_use": "حدد غايات التقييم وأهدافه ثم اختر الأدوات المراد استخدامها.",
     "add_the_data_collection_tools_you_need_then_plan_the_sample": "أضف أدوات جمع البيانات التي تحتاجها ثم خطط للعينة.",
     "plan_the_sample_size_and_field_days_then_save_from_the_file_menu": "خطط لحجم العينة وأيام العمل الميداني ثم احفظ من قائمة ملف.",
-    "planning_and_sampling": "التخطيط وأخذ العينات"
+    "planning_and_sampling": "التخطيط وأخذ العينات",
+    "anaframework_master_objectives_schema_loaded_nrow_objectives_rows": "ANAFramework: تم تحميل مخطط الأهداف الرئيسي ({nrow(objectives)} من الصفوف).",
+    "anaframework_reference_objectives_xlsx_could_not_be_loaded_master_objectives_schema_is_null": "ANAFramework: تعذر تحميل reference_objectives.xlsx؛ master_objectives_schema هو NULL.",
+    "ensure_reference_objectives_xlsx_is_present_in_the_package_resources_folder": "تأكد من وجود reference_objectives.xlsx في مجلد موارد الحزمة.",
+    "anaframework_indicator_bank_loaded_nrow_indicators_rows": "ANAFramework: تم تحميل بنك المؤشرات ({nrow(indicators)} من الصفوف).",
+    "anaframework_reference_indicator_bank_xlsx_could_not_be_loaded_master_indicator_bank_is_null": "ANAFramework: تعذر تحميل reference_indicator_bank.xlsx؛ master_indicator_bank هو NULL.",
+    "ensure_reference_indicator_bank_xlsx_is_present_in_the_package_resources_folder": "تأكد من وجود reference_indicator_bank.xlsx في مجلد موارد الحزمة.",
+    "anaframework_master_svg_loaded_from_ana_framework_svg": "ANAFramework: تم تحميل SVG الرئيسي من ana_framework.svg.",
+    "anaframework_ana_framework_svg_could_not_be_found_master_svg_is_null": "ANAFramework: تعذر العثور على ana_framework.svg؛ master_svg هو NULL.",
+    "ensure_ana_framework_svg_is_present_in_the_package_resources_folder": "تأكد من وجود ana_framework.svg في مجلد موارد الحزمة."
   }
 }

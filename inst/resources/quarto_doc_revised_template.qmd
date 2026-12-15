@@ -256,6 +256,26 @@ library(flextable)
 library(rsvg)
 library(magick)
 
+# phr's Document$..render() cannot pass data frames through Quarto params, so
+# it writes each one to a temporary .rds file and passes the file path instead.
+# Read those back here so every chunk below sees a real data frame in `params`.
+local({
+  p <- params
+  for (nm in names(p)) {
+    v <- p[[nm]]
+    if (is.character(v) && length(v) == 1 && !is.na(v) &&
+        grepl("\\.rds$", v, ignore.case = TRUE) && file.exists(v)) {
+      p[[nm]] <- readRDS(v)
+    }
+  }
+  env <- globalenv()
+  if (exists("params", envir = env, inherits = FALSE) &&
+      bindingIsLocked("params", env)) {
+    unlockBinding("params", env)
+  }
+  assign("params", p, envir = env)
+})
+
 table_no <- 0
 
 table_caption <- function(caption) {

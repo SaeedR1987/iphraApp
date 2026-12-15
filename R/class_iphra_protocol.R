@@ -106,7 +106,7 @@ IPHRAProtocol <- R6::R6Class(
     #' @description
     #' Creates a new IPHRAProtocol object.
     #'
-    #' An \code{\link{ANAFramework}} is automatically created and stored in
+    #' An \code{\link{ANAFramework}} (defined in this package) is automatically created and stored in
     #' \code{self$framework}.
     #'
     #' @param assessment_title Character. The title of the assessment.
@@ -123,13 +123,12 @@ IPHRAProtocol <- R6::R6Class(
         assessment_title = assessment_title,
         country_name = country_name,
         month_year = month_year,
-        framework_type = "ana"
+        framework = ANAFramework$new()
       )
 
       self$set(field = "..metadata", role = "assessment_title", value = assessment_title)
       self$set(field = "..metadata", role = "country_name", value = country_name)
       self$set(field = "..metadata", role = "month_year", value = month_year)
-      # self$set(field = "..metadata", role = "framework_type", value = "ana")
 
       phrutils::phr_message(
         ("IPHRAProtocol initialized."),
@@ -1688,31 +1687,19 @@ IPHRAProtocol <- R6::R6Class(
 
     # ── TOR generation private methods ─────────────────────────────────────
 
-    ..default_template_filenames = function() {
-      c(
-        "reach_tor_iphra_template.docx",
-        "reach_tor_template.docx",
-        "protocol_report_template.docx"
-      )
-    },
-    ..default_word_template_path = function() {
-      template_file <- "quarto_doc_revised_template.qmd"
-
-      template_path <- system.file(
-        "resources",
-        template_file,
-        package = "phr"
-      )
-
-      if (!nzchar(template_path) || !file.exists(template_path)) {
-        template_path <- file.path(
-          "inst",
-          "resources",
-          template_file
+    # Override phr's document registry so the "tor" export renders the
+    # iphraApp template (inst/resources) rather than phr's generic one.
+    ..document_registry = function() {
+      utils::modifyList(
+        super$..document_registry(),
+        list(
+          tor = list(
+            template = "quarto_doc_revised_template.qmd",
+            package = "iphraApp",
+            format = "docx"
+          )
         )
-      }
-
-      template_path
+      )
     }
   )
 )

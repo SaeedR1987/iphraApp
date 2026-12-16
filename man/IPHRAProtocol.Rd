@@ -241,7 +241,7 @@ protocol$.tools_table_df
 \subsection{\code{IPHRAProtocol$new()}}{
   Creates a new IPHRAProtocol object.
 
-An \code{\link{ANAFramework}} is automatically created and stored in
+An \code{\link{ANAFramework}} (defined in this package) is automatically created and stored in
 \code{self$framework}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}

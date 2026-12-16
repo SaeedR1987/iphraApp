@@ -256,22 +256,22 @@ app_barrier_specs <- function() {
   access <- c("Physical Access", "Financial Access", "Social Access", "Other")
   list(
     health = list(
-      title = "Health Barriers", code = "14401",
+      title = "Health Barriers", code = "14801",
       domains = c(
         "Availability", "Geographic and Physical Access", "Financial Access",
         "Organizational and Information Access", "Acceptability"
       )
     ),
-    fsl = list(title = "FSL Barriers", code = "11401", domains = access),
-    market = list(title = "Market Barriers", code = "13101", domains = access),
-    purchase = list(title = "Purchase Barriers", code = "13104", domains = access)
+    fsl = list(title = "FSL Barriers", code = "11701", domains = access),
+    market = list(title = "Market Barriers", code = "13501", domains = access),
+    purchase = list(title = "Purchase Barriers", code = "13504", domains = access)
   )
 }
 
 app_vaccination_specs <- function() {
   list(
-    measles = list(title = "Measles", code = "14304", min = 9, max = 59, unit = "months"),
-    cholera = list(title = "Cholera", code = "14303", min = 2, max = 100, unit = "years")
+    measles = list(title = "Measles", code = "14704", min = 9, max = 59, unit = "months"),
+    cholera = list(title = "Cholera", code = "14703", min = 2, max = 100, unit = "years")
   )
 }
 
@@ -298,7 +298,7 @@ app_tools_editors_config <- function() {
     )
   )
   sectoral <- app_sectoral_specs()
-  sectoral$lcsi$code <- "12301"
+  sectoral$lcsi$code <- "12701"
   sectoral$lcsi$note <- lcsi_note
   sectoral$lcsi$renderer <- app_lcsi_renderer()
   phrshiny::phr_tools_editors_config(

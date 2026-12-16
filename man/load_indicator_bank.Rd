@@ -17,6 +17,6 @@ A data frame with indicator bank columns:
 }
 \description{
 Reads the \code{reference_indicator_bank.xlsx} resource file that ships with
-the package and returns its contents as a data frame.  Each row represents
-a standard indicator associated with a humanitarian objective.
+iphraApp and returns its contents as a data frame.  Each row represents a
+standard indicator associated with a humanitarian objective.
 }

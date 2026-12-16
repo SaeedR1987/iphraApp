@@ -386,12 +386,12 @@ test_that(".ind_ecfies becomes TRUE when household tool has indicator 10801", {
   ))
 })
 
-test_that(".ind_iycfe becomes TRUE when household tool has indicator 10802", {
+test_that(".ind_iycfe becomes TRUE when household tool has indicator 10901", {
   p <- suppressMessages(IPHRAProtocol$new())
   suppressWarnings(suppressMessages(p$add_tools("tool_household_iphra_v2")))
   suppressWarnings(suppressMessages(
     p$tools[["tool_household_iphra_v2"]]$revised_survey <- data.frame(
-      indicator_code = "10802", stringsAsFactors = FALSE
+      indicator_code = "10901", stringsAsFactors = FALSE
     )
   ))
   suppressWarnings(suppressMessages(
@@ -399,12 +399,12 @@ test_that(".ind_iycfe becomes TRUE when household tool has indicator 10802", {
   ))
 })
 
-test_that(".ind_measles_vaccination becomes TRUE when household tool has indicator 14304", {
+test_that(".ind_measles_vaccination becomes TRUE when household tool has indicator 14704", {
   p <- suppressMessages(IPHRAProtocol$new())
   suppressWarnings(suppressMessages(p$add_tools("tool_household_iphra_v2")))
   suppressWarnings(suppressMessages(
     p$tools[["tool_household_iphra_v2"]]$revised_survey <- data.frame(
-      indicator_code = "14304", stringsAsFactors = FALSE
+      indicator_code = "14704", stringsAsFactors = FALSE
     )
   ))
   suppressWarnings(suppressMessages(
@@ -438,12 +438,12 @@ test_that(".ind_muac_women becomes TRUE when household tool has indicator 10702"
   ))
 })
 
-test_that(".ind_vitamin_a_coverage becomes TRUE when household tool has indicator 14305", {
+test_that(".ind_vitamin_a_coverage becomes TRUE when household tool has indicator 14705", {
   p <- suppressMessages(IPHRAProtocol$new())
   suppressWarnings(suppressMessages(p$add_tools("tool_household_iphra_v2")))
   suppressWarnings(suppressMessages(
     p$tools[["tool_household_iphra_v2"]]$revised_survey <- data.frame(
-      indicator_code = "14305", stringsAsFactors = FALSE
+      indicator_code = "14705", stringsAsFactors = FALSE
     )
   ))
   suppressWarnings(suppressMessages(
@@ -451,12 +451,12 @@ test_that(".ind_vitamin_a_coverage becomes TRUE when household tool has indicato
   ))
 })
 
-test_that(".ind_fcs becomes TRUE when household tool has indicator 11205", {
+test_that(".ind_fcs becomes TRUE when household tool has indicator 11502", {
   p <- suppressMessages(IPHRAProtocol$new())
   suppressWarnings(suppressMessages(p$add_tools("tool_household_iphra_v2")))
   suppressWarnings(suppressMessages(
     p$tools[["tool_household_iphra_v2"]]$revised_survey <- data.frame(
-      indicator_code = "11205", stringsAsFactors = FALSE
+      indicator_code = "11502", stringsAsFactors = FALSE
     )
   ))
   suppressWarnings(suppressMessages(
@@ -464,12 +464,12 @@ test_that(".ind_fcs becomes TRUE when household tool has indicator 11205", {
   ))
 })
 
-test_that(".ind_rcsi becomes TRUE when household tool has indicator 11202", {
+test_that(".ind_rcsi becomes TRUE when household tool has indicator 11402", {
   p <- suppressMessages(IPHRAProtocol$new())
   suppressWarnings(suppressMessages(p$add_tools("tool_household_iphra_v2")))
   suppressWarnings(suppressMessages(
     p$tools[["tool_household_iphra_v2"]]$revised_survey <- data.frame(
-      indicator_code = "11202", stringsAsFactors = FALSE
+      indicator_code = "11402", stringsAsFactors = FALSE
     )
   ))
   suppressWarnings(suppressMessages(
@@ -477,12 +477,12 @@ test_that(".ind_rcsi becomes TRUE when household tool has indicator 11202", {
   ))
 })
 
-test_that(".ind_hhs becomes TRUE when household tool has indicator 11201", {
+test_that(".ind_hhs becomes TRUE when household tool has indicator 11401", {
   p <- suppressMessages(IPHRAProtocol$new())
   suppressWarnings(suppressMessages(p$add_tools("tool_household_iphra_v2")))
   suppressWarnings(suppressMessages(
     p$tools[["tool_household_iphra_v2"]]$revised_survey <- data.frame(
-      indicator_code = "11201", stringsAsFactors = FALSE
+      indicator_code = "11401", stringsAsFactors = FALSE
     )
   ))
   suppressWarnings(suppressMessages(
@@ -490,12 +490,12 @@ test_that(".ind_hhs becomes TRUE when household tool has indicator 11201", {
   ))
 })
 
-test_that(".ind_lcsi becomes TRUE when household tool has indicator 12301", {
+test_that(".ind_lcsi becomes TRUE when household tool has indicator 12701", {
   p <- suppressMessages(IPHRAProtocol$new())
   suppressWarnings(suppressMessages(p$add_tools("tool_household_iphra_v2")))
   suppressWarnings(suppressMessages(
     p$tools[["tool_household_iphra_v2"]]$revised_survey <- data.frame(
-      indicator_code = "12301", stringsAsFactors = FALSE
+      indicator_code = "12701", stringsAsFactors = FALSE
     )
   ))
   suppressWarnings(suppressMessages(
@@ -503,12 +503,12 @@ test_that(".ind_lcsi becomes TRUE when household tool has indicator 12301", {
   ))
 })
 
-test_that(".ind_hwise becomes TRUE when household tool has indicator 11701", {
+test_that(".ind_hwise becomes TRUE when household tool has indicator 12001", {
   p <- suppressMessages(IPHRAProtocol$new())
   suppressWarnings(suppressMessages(p$add_tools("tool_household_iphra_v2")))
   suppressWarnings(suppressMessages(
     p$tools[["tool_household_iphra_v2"]]$revised_survey <- data.frame(
-      indicator_code = "11701", stringsAsFactors = FALSE
+      indicator_code = "12001", stringsAsFactors = FALSE
     )
   ))
   suppressWarnings(suppressMessages(
@@ -516,12 +516,12 @@ test_that(".ind_hwise becomes TRUE when household tool has indicator 11701", {
   ))
 })
 
-test_that(".ind_lppd becomes TRUE when household tool has indicator 10901", {
+test_that(".ind_lppd becomes TRUE when household tool has indicator 11001", {
   p <- suppressMessages(IPHRAProtocol$new())
   suppressWarnings(suppressMessages(p$add_tools("tool_household_iphra_v2")))
   suppressWarnings(suppressMessages(
     p$tools[["tool_household_iphra_v2"]]$revised_survey <- data.frame(
-      indicator_code = "10901", stringsAsFactors = FALSE
+      indicator_code = "11001", stringsAsFactors = FALSE
     )
   ))
   suppressWarnings(suppressMessages(

@@ -15,7 +15,7 @@ A data frame with objective schema columns:
   Returns an empty data frame if the file cannot be found or read.
 }
 \description{
-Reads the \code{reference_objectives.xlsx} resource file that ships with the
-package and returns its contents as a data frame.  Each row represents a
+Reads the \code{reference_objectives.xlsx} resource file that ships with
+iphraApp and returns its contents as a data frame.  Each row represents a
 standard humanitarian objective.
 }

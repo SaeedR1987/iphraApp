@@ -59,3 +59,39 @@
   codes <- trimws(format(map[[code_col]][keep], scientific = FALSE))
   unique(codes[nzchar(codes)])
 }
+
+#' Indicator codes linked to objectives for a tool in the IPHRA mapping file
+#'
+#' @param objective_codes Objective codes (character or numeric), typically the
+#'   framework's \code{primary_objectives}.
+#' @param tool Character. Value of the mapping's \code{tool} column.
+#' @return Character vector of unique indicator codes (empty if none).
+#' @keywords internal
+#' @noRd
+.iphra_objective_indicator_codes <- function(objective_codes, tool) {
+  objective_codes <- trimws(as.character(unlist(objective_codes)))
+  path <- .ana_resource_path("IPHRA_core_supplemental_mapping.xlsx")
+  if (!length(objective_codes) || !nzchar(path)) {
+    return(character(0))
+  }
+  map <- tryCatch(
+    as.data.frame(readxl::read_xlsx(path, sheet = "Indicators")),
+    error = function(e) NULL
+  )
+  req <- c("indicator_code", "objective_code", "tool")
+  if (is.null(map) || !all(req %in% names(map))) {
+    return(character(0))
+  }
+  obj <- trimws(format(map$objective_code, scientific = FALSE))
+  keep <- !is.na(map$tool) & trimws(map$tool) == tool &
+    !is.na(map$objective_code) & obj %in% objective_codes &
+    !is.na(map$indicator_code)
+  unique(trimws(format(map$indicator_code[keep], scientific = FALSE)))
+}
+
+# Match Objectives handler for `phrshiny::mod_phr_tool_picker_server()`: the
+# framework's primary objectives mapped to the tool's indicators.
+.iphra_match_primary_codes <- function(protocol, tool) {
+  primary <- tryCatch(protocol$framework$primary_objectives, error = function(e) NULL)
+  .iphra_objective_indicator_codes(primary, tool)
+}

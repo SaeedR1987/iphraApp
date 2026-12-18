@@ -212,7 +212,8 @@ app_server <- function(input, output, session) {
   for (sp in tool_specs) {
     phrshiny::mod_phr_tool_picker_server(
       sp$id, role = sp$role, present_field = sp$present_field,
-      bank_tool = sp$bank_tool, label = sp$tab_label
+      bank_tool = sp$bank_tool, label = sp$tab_label,
+      match_codes_fn = .iphra_match_primary_codes
     )
   }
 

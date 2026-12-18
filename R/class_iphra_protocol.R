@@ -185,9 +185,11 @@ IPHRAProtocol <- R6::R6Class(
             )
           }
 
+          tool_generator <- get(tool_spec$generator, envir = asNamespace("iphraApp"))
+
           tool <- if (identical(tool_class, "HouseholdTool")) {
             if (file.exists(tool_path)) {
-              t <- phr::HouseholdTool$new(
+              t <- tool_generator$new(
                 name = tool_name,
                 survey = NULL,
                 choices = NULL
@@ -201,11 +203,11 @@ IPHRAProtocol <- R6::R6Class(
                 ),
                 origin = "IPHRAProtocol$add_tools"
               )
-              phr::HouseholdTool$new(name = tool_name)
+              tool_generator$new(name = tool_name)
             }
           } else if (identical(tool_class, "KeyInformantTool")) {
             if (file.exists(tool_path)) {
-              t <- phr::KeyInformantTool$new(
+              t <- tool_generator$new(
                 name = tool_name,
                 survey = NULL,
                 choices = NULL
@@ -219,12 +221,12 @@ IPHRAProtocol <- R6::R6Class(
                 ),
                 origin = "IPHRAProtocol$add_tools"
               )
-              phr::KeyInformantTool$new(name = tool_name)
+              tool_generator$new(name = tool_name)
             }
           } else {
             # ObservationTool
             if (file.exists(tool_path)) {
-              t <- phr::ObservationTool$new(
+              t <- tool_generator$new(
                 name = tool_name,
                 survey = NULL,
                 choices = NULL
@@ -238,7 +240,7 @@ IPHRAProtocol <- R6::R6Class(
                 ),
                 origin = "IPHRAProtocol$add_tools"
               )
-              phr::ObservationTool$new(name = tool_name)
+              tool_generator$new(name = tool_name)
             }
           }
 
@@ -1595,51 +1597,63 @@ IPHRAProtocol <- R6::R6Class(
     ..iphra_tools = list(
       tool_household_iphra_v2 = list(
         class = "HouseholdTool",
-        file = "tool_household_iphra_v2.xlsx"
+        file = "tool_household_iphra_v2.xlsx",
+        generator = "IPHRAHouseholdTool"
       ),
       tool_kii_community_iphra_v2 = list(
         class = "KeyInformantTool",
-        file = "tool_kii_community_iphra_v2.xlsx"
+        file = "tool_kii_community_iphra_v2.xlsx",
+        generator = "IPHRAKIICommunityTool"
       ),
       tool_kii_fsl_service_provider_iphra_v2 = list(
         class = "KeyInformantTool",
-        file = "tool_kii_fsl_service_provider_iphra_v2.xlsx"
+        file = "tool_kii_fsl_service_provider_iphra_v2.xlsx",
+        generator = "IPHRAKIIFSLServiceProviderTool"
       ),
       tool_kii_wash_service_provider_iphra_v2 = list(
         class = "KeyInformantTool",
-        file = "tool_kii_wash_service_provider_iphra_v2.xlsx"
+        file = "tool_kii_wash_service_provider_iphra_v2.xlsx",
+        generator = "IPHRAKIIWASHServiceProviderTool"
       ),
       tool_kii_markets_iphra_v2 = list(
         class = "KeyInformantTool",
-        file = "tool_kii_markets_iphra_v2.xlsx"
+        file = "tool_kii_markets_iphra_v2.xlsx",
+        generator = "IPHRAKIIMarketsTool"
       ),
       tool_kii_nutrition_service_provider_iphra_v2 = list(
         class = "KeyInformantTool",
-        file = "tool_kii_nutrition_service_provider_iphra_v2.xlsx"
+        file = "tool_kii_nutrition_service_provider_iphra_v2.xlsx",
+        generator = "IPHRAKIINutritionServiceProviderTool"
       ),
       tool_kii_health_service_provider_iphra_v2 = list(
         class = "KeyInformantTool",
-        file = "tool_kii_health_service_provider_iphra_v2.xlsx"
+        file = "tool_kii_health_service_provider_iphra_v2.xlsx",
+        generator = "IPHRAKIIHealthServiceProviderTool"
       ),
       tool_obs_community_iphra_v2 = list(
         class = "ObservationTool",
-        file = "tool_obs_community_iphra_v2.xlsx"
+        file = "tool_obs_community_iphra_v2.xlsx",
+        generator = "IPHRAObsCommunityTool"
       ),
       tool_obs_crop_livestock_iphra_v1 = list(
         class = "ObservationTool",
-        file = "tool_obs_crop_livestock_iphra_v1.xlsx"
+        file = "tool_obs_crop_livestock_iphra_v1.xlsx",
+        generator = "IPHRAObsCropLivestockTool"
       ),
       tool_obs_health_facility_iphra_v2 = list(
         class = "ObservationTool",
-        file = "tool_obs_health_facility_iphra_v2.xlsx"
+        file = "tool_obs_health_facility_iphra_v2.xlsx",
+        generator = "IPHRAObsHealthFacilityTool"
       ),
       tool_obs_latrine_iphra_v2 = list(
         class = "ObservationTool",
-        file = "tool_obs_latrine_iphra_v2.xlsx"
+        file = "tool_obs_latrine_iphra_v2.xlsx",
+        generator = "IPHRAObsLatrineTool"
       ),
       tool_obs_water_point_iphra_v2 = list(
         class = "ObservationTool",
-        file = "tool_obs_water_point_iphra_v2.xlsx"
+        file = "tool_obs_water_point_iphra_v2.xlsx",
+        generator = "IPHRAObsWaterPointTool"
       )
     ),
 

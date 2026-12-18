@@ -493,7 +493,7 @@ app_goals_config <- function() {
     goal_statements = c(
       "1. To understand the severity of public health needs in the target population.",
       "2. To identify initial public health priorities and service gaps for response."),
-    objective_presets = list(Core = c("101", "102", "103", "104")),
+    objective_presets = list(Core = .iphra_mapped_codes("objective", "Core")),
     complete_key = "goals_complete"
   )
 }
